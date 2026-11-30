@@ -203,7 +203,9 @@ fieldset>legend{font-size:1.15rem;font-weight:800;margin-bottom:10px;padding:0}
 .log li::before{content:"";position:absolute;inset-inline-start:-23px;top:8px;width:11px;height:11px;border-radius:50%;background:var(--brown)}
 .log li.sys::before{background:var(--line)}
 .log small{color:var(--mut);display:block;font-size:.82rem}
-.toast{position:fixed;bottom:16px;inset-inline:0;margin:auto;width:fit-content;max-width:90%;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;z-index:20;font-weight:500}
+.toast{position:fixed;bottom:16px;inset-inline:0;margin:auto;width:fit-content;max-width:92%;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;z-index:20;font-weight:500;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+.toast .tact,.wa{display:inline-flex;align-items:center;gap:8px;background:#1fa855;color:#fff;border-color:#147a3c;box-shadow:0 4px 0 #147a3c;font-weight:700}
+.toast .tact{min-height:42px;margin:0}
 .toast:empty{display:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .sum{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center}
@@ -386,7 +388,7 @@ const icon=(k,cls='ic')=>`<span class="${cls}" aria-hidden="true" style="--tc:${
 const vars=t=>`--tc:${tp(t).c};--tc2:${tp(t).c2}`;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const me=()=>ls('agent')||'';
-const toast=m=>{const e=$('toast');e.textContent=m;clearTimeout(toast.t);toast.t=setTimeout(()=>e.textContent='',3200)};
+const toast=(m,act)=>{const e=$('toast');e.textContent=m;if(act){const b=document.createElement('button');b.type='button';b.className='tact';b.innerHTML=act.html||esc(act.label);b.onclick=()=>{e.textContent='';act.run()};e.append(b)}clearTimeout(toast.t);toast.t=setTimeout(()=>e.textContent='',act?9000:3200)};
 const cust=id=>S.customers.find(c=>c.id===id);
 
 /* ---- accessibility settings ---- */
@@ -743,7 +745,7 @@ function ticket(id,keep){
   <div class="m"><span class="tag p${t.priority}">${PR[t.priority]}</span>${left(t)}<span>יעד: ${fmt(t.due)}</span><span>נפתחה: ${fmt(t.created)}</span></div>
   <p>📍 <b>${esc(where(t))||esc(t.sub)||'—'}</b>${t.eventAt?`<br>🗓 מועד האירוע: <b>${when(t)}</b>${tp(t).sz?' · '+tp(t).sz:''}`:''}<br>מדווח: <button class="btn" data-c="${esc(c.id||'')}" style="min-height:40px;padding:0 12px">${esc(t.custName)}</button> <span class="num">${esc(c.phone||'')}</span>${c.company?' · '+esc(c.company):''}</p>
   ${t.desc?`<p style="white-space:pre-wrap">${esc(t.desc)}</p>`:''}
-  <div class="row" style="margin:0 0 14px"><button type="button" id="editT">✎ עריכת פרטי התקלה</button></div>
+  <div class="row" style="margin:0 0 14px"><button type="button" id="editT">✎ עריכת פרטי התקלה</button>${waPhone(t)?`<button type="button" class="wa" id="waT">${WA_ICON}וואטסאפ למדווח</button>`:''}</div>
   ${t.orig?`<details class="srow" style="margin-bottom:14px"><summary style="display:block;min-height:0"><b>הדיווח המקורי</b> <small class="hint" style="display:inline">(לפני תיקון בשטח)</small></summary><p style="margin:8px 0 0">${esc(TK[t.orig.topic]?.n||t.orig.topic)} · ${esc(t.orig.sub)}<br>📍 ${esc(where(t.orig))||'—'}${t.orig.eventAt?'<br>🗓 '+when(t.orig):''}<br>${esc(t.orig.title)}${t.orig.desc?'<br><span style="white-space:pre-wrap">'+esc(t.orig.desc)+'</span>':''}</p></details>`:''}
   <div role="group" aria-labelledby="stL"><span id="stL" style="font-weight:500">סטטוס</span><div class="sts">${ST.map((s,i)=>`<button data-st="${i}" aria-pressed="${t.status===i}">${s}</button>`).join('')}</div></div>
   <div class="grid2"><label>נושא<select id="eTp">${tOpts(t.topic,'בחרו')}</select></label><label>תת־נושא<select id="eSb">${(T.s||[]).map(s=>`<option${s===t.sub?' selected':''}>${esc(s)}</option>`).join('')}</select></label>
@@ -753,8 +755,11 @@ function ticket(id,keep){
   <div class="grid2"><label>שם הנציג<input name="by" value="${esc(me()||t.assignee)}"></label><div style="align-self:end;margin-bottom:12px"><button class="pri" style="width:100%">הוספה ליומן</button></div></div></form>
   <ul class="log">${(t.log||[]).slice().reverse().map(l=>`<li class="${l.sys?'sys':''}"><small>${fmt(l.at)} · ${esc(l.by)}</small>${esc(l.text)}</li>`).join('')}</ul>
   <div class="row"><button class="dng" id="dT">מחיקת הקריאה</button></div>`,0,keep);
-  const upd=async(patch,text)=>{const at=now();if(await save('tickets',t.id,{...t,...patch,updated:at,log:[...(t.log||[]),{at,by:me()||t.assignee||'מערכת',text,sys:1}]}))toast('עודכן: '+text)};
-  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const s=+b.dataset.st;if(s!==t.status)upd({status:s,closed:s===3?now():0},`סטטוס שונה ל"${ST[s]}"`)});
+  const upd=async(patch,text)=>{const at=now();const ok=await save('tickets',t.id,{...t,...patch,updated:at,log:[...(t.log||[]),{at,by:me()||t.assignee||'מערכת',text,sys:1}]});if(ok)toast('עודכן: '+text);return ok};
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{const s=+b.dataset.st;if(s===t.status)return;
+    document.querySelectorAll('[data-st]').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.disabled=true});
+    const ok=await upd({status:s,closed:s===3?now():0},`סטטוס שונה ל"${ST[s]}"`);
+    if(ok&&s===3){closeD();toast(`קריאה #${t.num} נסגרה ✓`,waPhone(t)?{html:WA_ICON+'שלח הודעת סגירה בוואטסאפ',run:()=>sendWA(t.id)}:null)}else ticket(t.id,1)});
   $('eTp').onchange=e=>{const k=e.target.value;if(TK[k])upd({topic:k,sub:TK[k].s[0]},`סווג מחדש: ${TK[k].n} · ${TK[k].s[0]}`)};
   $('eSb').onchange=e=>upd({sub:e.target.value},`תת־נושא שונה ל"${e.target.value}"`);
   $('ePr').onchange=e=>{const p=+e.target.value;upd({priority:p,...(tp(t).ev?{}:{due:t.created+SLA_H[p]*H})},`דחיפות שונתה ל"${PR[p]}"`)};
@@ -762,9 +767,20 @@ function ticket(id,keep){
   $('fL').onsubmit=async e=>{e.preventDefault();const f=e.target;if(!f.text.value.trim())return f.text.focus();const by=f.by.value.trim()||'נציג',at=now();ls('agent',by);
     if(await save('tickets',t.id,{...t,updated:at,log:[...(t.log||[]),{at,by,text:f.text.value.trim()}]}))toast('העדכון נוסף ליומן')};
   $('editT').onclick=()=>editTicket(t.id);
+  if($('waT'))$('waT').onclick=()=>sendWA(t.id);
   $('dT').onclick=e=>{if(e.target.dataset.sure){del('tickets',t.id);closeD();toast('הקריאה נמחקה')}else{e.target.dataset.sure=1;e.target.textContent='לחצו שוב לאישור המחיקה'}};
 }
 
+/* ---- WhatsApp message to the reporter (opens WhatsApp with a ready text; staff taps Send) ---- */
+const WA_ICON='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>';
+function waPhone(t){const c=cust(t.custId)||{};let d=String(c.phone||'').replace(/\D/g,'');if(d.startsWith('972'))d='0'+d.slice(3);return /^0\d{8,9}$/.test(d)?'972'+d.slice(1):''}
+function waText(t){const c=cust(t.custId)||{},first=String(c.name||t.custName||'').trim().split(' ')[0],what=`${tp(t).n} · ${t.sub}`,where_=where(t);
+  const st=['התקבלה במוקד ותטופל בהקדם.','נמצאת כעת בטיפול. הצוות בדרך אליך / מטפל בתקלה.','ממתינה לתגובתך — נא לחזור אלינו בהקדם.','טופלה ונסגרה. תודה על הדיווח!'][t.status]||'';
+  return `שלום ${first},\nקריאה מס׳ ${t.num} (${what}${where_?' · '+where_:''}) ${st}${t.eventAt?`\nמועד האירוע: ${when(t)}`:''}\n— מוקד Kesher-4U`}
+async function sendWA(id){const t=S.tickets.find(x=>x.id===id);if(!t)return;const ph=waPhone(t);
+  if(!ph)return toast('אין למדווח מספר נייד תקין');
+  window.open(`https://wa.me/${ph}?text=${encodeURIComponent(waText(t))}`,'_blank','noopener');
+  const at=now();save('tickets',t.id,{...t,updated:at,log:[...(t.log||[]),{at,by:me()||'צוות',sys:1,text:`נשלחה הודעת וואטסאפ למדווח (${ST[t.status]})`}]})}
 function editTicket(id){
   const t=S.tickets.find(x=>x.id===id);if(!t)return;openId=null;
   const td=t.eventAt?new Date(t.eventAt-new Date(t.eventAt).getTimezoneOffset()*6e4).toISOString().slice(0,10):'';
