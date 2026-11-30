@@ -72,6 +72,7 @@ html.pub nav,html.pub .kpis,html.pub #v-board,html.pub #v-tickets,html.pub #v-st
 .done .big-num{font-size:clamp(2.6rem,7vw,3.6rem);font-weight:800;color:var(--ok);line-height:1;margin:10px 0}
 .foot{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px) 40px;color:var(--mut);font-size:.9rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .share[hidden],#mlInst[hidden]{display:none!important}
+.share span.sm{display:none}
 .sheet{position:fixed;inset:auto 0 0 0;z-index:35;display:flex;justify-content:center;padding:0 12px 12px;pointer-events:none}
 .sheet>div{pointer-events:auto;width:min(520px,100%);background:#fff;border:3px solid #10202a;border-radius:22px;box-shadow:0 8px 0 #10202a,0 20px 50px #0005;padding:18px 18px 14px;animation:up .35s ease-out}
 @keyframes up{from{transform:translateY(120%)}to{transform:none}}
@@ -207,7 +208,50 @@ fieldset>legend{font-size:1.15rem;font-weight:800;margin-bottom:10px;padding:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .sum{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center}
 @media(max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.opts.c{grid-template-columns:1fr 1fr}.board{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.opts.u{grid-template-columns:1fr 1fr}h1{flex-basis:100%}.subl{padding-inline-start:0}
+/* ---- phones: calmer, more compact layout ---- */
+@media(max-width:700px){
+  html{font-size:calc(15.5px * var(--z))}
+  .band{padding:12px 14px}
+  .head{gap:8px 10px}
+  .logo{padding:4px 12px 4px 6px;border-width:2px;border-radius:14px;box-shadow:0 4px 0 #000}
+  .mark{width:38px!important;height:38px!important}
+  .wm{font-size:1.45rem}
+  .tagl{font-size:.85rem}
+  .tools{gap:6px;margin-inline-start:0;width:100%;flex-wrap:nowrap}
+  .who{font-size:.88rem;gap:6px;flex:1 1 auto}
+  .tools .share span.lg{display:none}
+  .tools .share span.sm{display:inline}
+  .tools button{min-height:40px;padding:0 10px;font-size:.88rem;border-width:2px;box-shadow:0 3px 0 var(--edge)}
+  .tools button svg{width:18px;height:18px}
+  .top::after{height:5px}
+  main{padding:14px 14px 40px}
+  .lead{font-size:1.45rem;margin:0}
+  #v-report>p{font-size:.92rem}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+  .tile{min-height:0;padding:12px;gap:6px;border-radius:16px;border-width:2px;box-shadow:0 5px 0 color-mix(in srgb,var(--tc) 55%,#000);margin-bottom:5px}
+  .tile .ic{width:44px;height:44px;border-width:3px;box-shadow:0 3px 0 color-mix(in srgb,var(--tc) 50%,#000)}
+  .tile b{font-size:1.05rem}
+  .tile small{display:none}
+  .tile .go{font-size:.8rem;padding:2px 10px}
+  button,.btn{min-height:46px;font-size:.98rem;border-width:2px;box-shadow:0 3px 0 var(--edge)}
+  .big{min-height:52px;font-size:1.05rem;padding:0 18px}
+  input,select,textarea{min-height:48px;border-width:2px;padding:6px 10px}
+  select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2310202a' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat left 12px center;padding-left:36px}
+  label,legend{margin-bottom:10px}
+  fieldset{margin-bottom:14px;padding:12px;border:2px solid #e3e8ea;border-radius:14px}
+  fieldset>legend{font-size:1rem;padding:0 6px;margin-bottom:4px}
+  fieldset>legend .hint{display:none}
+  .drawer{padding:14px}
+  .dh h2{font-size:1.2rem}
+  .grid2{grid-template-columns:1fr 1fr;gap:0 10px}
+  .loginpage .bigcoin{width:min(44vw,170px)}
+  .loginpage h2{font-size:1.35rem}
+  .loginpage .card{padding:14px 14px 12px;border-width:2px;box-shadow:0 5px 0 #10202a}
+  .kpi b{font-size:1.4rem}.kpi{padding:8px 10px;border-width:2px}
+  .sheet>div{border-width:2px;box-shadow:0 5px 0 #10202a,0 14px 40px #0004}
+}
+@media(max-width:380px){.grid2{grid-template-columns:1fr}}
+@media(max-width:600px){.opts.c{grid-template-columns:1fr 1fr}.board{grid-template-columns:1fr}.opts.u{grid-template-columns:1fr 1fr}h1{flex-basis:100%}.subl{padding-inline-start:0}
 table{font-size:.85rem}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -236,8 +280,8 @@ sp.addEventListener('click',finish);setTimeout(function(){if(!shown)finish()},25
     </ul></nav>
     <div class="tools">
     <span class="who" id="who" hidden><span id="whoName"></span><button type="button" id="logoutBtn">יציאה</button></span>
-    <button id="instBtn" class="share" hidden style="display:inline-flex;align-items:center;gap:8px"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg><span>הוספה למסך הבית</span></button>
-    <button id="shareBtn" class="share" hidden style="display:inline-flex;align-items:center;gap:8px"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span id="shareLbl">שתף קישור</span></button>
+    <button id="instBtn" class="share" hidden style="display:inline-flex;align-items:center;gap:8px"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg><span class="lg">הוספה למסך הבית</span><span class="sm">למסך הבית</span></button>
+    <button id="shareBtn" class="share" hidden style="display:inline-flex;align-items:center;gap:8px"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span id="shareLbl" class="lg">שתף קישור</span><span class="sm">שתף</span></button>
     </div>
   </div>
   <ul class="kpis" id="kpis" aria-label="מדדים עיקריים"></ul>
@@ -588,7 +632,9 @@ function closeD(){$('drawer').classList.remove('on');$('veil').classList.remove(
 $('drawer').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...$('drawer').querySelectorAll('button,input,select,textarea,a[href]')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;
   const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
 const opts=(a,v)=>a.map((x,i)=>`<option value="${i}"${i==v?' selected':''}>${x}</option>`).join('');
-const subRadios=k=>TK[k]?TK[k].s.map(s=>`<label class="opt"><input type="radio" name="sub" value="${esc(s)}">${esc(s)}</label>`).join(''):'';
+const COMPACT=matchMedia('(max-width: 700px)').matches;
+const pickSel=(name,list,ph,sel,lab)=>`<select name="${name}"${lab?` aria-label="${lab}"`:''}><option value="">${ph}</option>${list.map(x=>{const v=Array.isArray(x)?x[0]:x,t=Array.isArray(x)?x[1]:x;return `<option value="${esc(v)}"${v===sel?' selected':''}>${esc(t)}</option>`}).join('')}</select>`;
+const subRadios=k=>!TK[k]?'':COMPACT?pickSel('sub',TK[k].s,TK[k].ev?'בחרו מקום…':'בחרו סוג תקלה…','',TK[k].ev?'מקום האירוע':'סוג התקלה'):TK[k].s.map(s=>`<label class="opt"><input type="radio" name="sub" value="${esc(s)}">${esc(s)}</label>`).join('');
 function done(num,T,sub){
   openD(`<div class="dh"><h2 id="dTitle" tabindex="-1">הדיווח התקבל ✓</h2><button data-x>סגירה ✕</button></div>
   <div class="done" role="status"><p style="margin:0;font-size:1.1rem">מספר הקריאה שלך</p><div class="big-num num">#${esc(num)}</div>
@@ -602,40 +648,42 @@ function newTicket(k){
   const R='<span class="rq" aria-hidden="true">*</span>';
   openD(`<div class="dh"><h2 id="dTitle" tabindex="-1">דיווח על קריאה חדשה</h2><button data-x>סגירה ✕</button></div>
   <form id="fT" novalidate class="steps">
-  <fieldset><legend>מה הנושא? ${R}</legend><div class="opts t">${TOP.map(t=>`<label class="opt" style="--tc:${t.c}"><input type="radio" name="topic" value="${t.k}"${t.k===k?' checked':''}>${icon(t.k)}<span>${t.n}${t.sz?`<small class="hint" style="color:inherit">${t.sz}</small>`:''}</span></label>`).join('')}</div></fieldset>
+  <fieldset><legend>מה הנושא? ${R}</legend>${COMPACT?pickSel('topic',TOP.map(t=>[t.k,t.n+(t.sz?' ('+t.sz+')':'')]),'בחרו נושא…',k||'','נושא'):''}<div class="opts t"${COMPACT?' hidden':''}>${COMPACT?'':TOP.map(t=>`<label class="opt" style="--tc:${t.c}"><input type="radio" name="topic" value="${t.k}"${t.k===k?' checked':''}>${icon(t.k)}<span>${t.n}${t.sz?`<small class="hint" style="color:inherit">${t.sz}</small>`:''}</span></label>`).join('')}</div></fieldset>
   <fieldset id="fsSub" hidden><legend><span id="subL">מה בדיוק התקלה?</span> ${R}<span class="hint">בחירה מדויקת עוזרת לנתב את הקריאה ולפלח נכון את התקלות</span></legend><div class="opts s" id="subs"></div></fieldset>
   <fieldset id="fsEv" hidden><legend>מתי האירוע? ${R}</legend><div class="grid2">
     <label>תאריך האירוע<input type="date" name="evDate" min="${minD}"></label>
-    <div><span class="lbl" id="slL">חלק היום</span><div class="opts u2" role="radiogroup" aria-labelledby="slL">${Object.keys(SLOT).map(x=>`<label class="opt"><input type="radio" name="slot" value="${x}">${x}</label>`).join('')}</div></div></div></fieldset>
+    ${COMPACT?`<label>חלק היום${pickSel('slot',Object.keys(SLOT),'בחרו…','')}</label>`:`<div><span class="lbl" id="slL">חלק היום</span><div class="opts u2" role="radiogroup" aria-labelledby="slL">${Object.keys(SLOT).map(x=>`<label class="opt"><input type="radio" name="slot" value="${x}">${x}</label>`).join('')}</div></div>`}</div></fieldset>
   <fieldset id="fsLoc" hidden><legend id="locLg">איפה התקלה?</legend>
-    <span class="lbl" id="siL">מתחם ${R}</span><div class="opts c" role="radiogroup" aria-labelledby="siL">${Object.keys(SITES).map(x=>`<label class="opt"><input type="radio" name="site" value="${esc(x)}">${x==='108'?'מתחם 108':esc(x)}</label>`).join('')}</div>
-    <div id="bWrap" hidden><span class="lbl" id="bL">מבנה <span id="bR">${R}</span></span><input id="bFind" type="search" placeholder="הקלידו כדי לסנן את רשימת המבנים" aria-label="סינון רשימת המבנים" style="margin-bottom:10px"><div class="opts b" id="bldgs" role="radiogroup" aria-labelledby="bL"></div></div>
+    ${COMPACT?`<div class="grid2"><label>מתחם ${R}${pickSel('site',Object.keys(SITES).map(x=>[x,x==='108'?'מתחם 108':x]),'בחרו מתחם…','')}</label><label id="bWrapC">מבנה <span id="bRC">${R}</span><select name="bldg" disabled><option value="">קודם בחרו מתחם</option></select></label></div>`:`<span class="lbl" id="siL">מתחם ${R}</span><div class="opts c" role="radiogroup" aria-labelledby="siL">${Object.keys(SITES).map(x=>`<label class="opt"><input type="radio" name="site" value="${esc(x)}">${x==='108'?'מתחם 108':esc(x)}</label>`).join('')}</div>`}
+    <div id="bWrap" hidden${COMPACT?' data-c="1"':''}><span class="lbl" id="bL">מבנה <span id="bR">${R}</span></span><input id="bFind" type="search" placeholder="הקלידו כדי לסנן את רשימת המבנים" aria-label="סינון רשימת המבנים" style="margin-bottom:10px"><div class="opts b" id="bldgs" role="radiogroup" aria-labelledby="bL"></div></div>
     <label><span id="locT">פירוט מיקום</span> <span id="locR" hidden>${R}</span><span class="hint" id="locH">קומה, חדר או נקודת ציון</span><input name="location" autocomplete="off"></label>
   </fieldset>
   <fieldset id="fsDet" hidden><legend>פרטי הקריאה</legend>
     <label>תיאור קצר <span class="hint">אם תשאירו ריק, ייכתב סוג התקלה</span><input name="title" maxlength="120"></label>
     <label>פירוט<textarea name="desc" id="fDesc"></textarea></label>
-    <div><span class="lbl" id="uL">דחיפות</span><div class="opts u" role="radiogroup" aria-labelledby="uL">${PR.map((p,i)=>`<label class="opt"><input type="radio" name="priority" value="${i}"${i===1?' checked':''}>${p}</label>`).join('')}</div></div>
+    ${COMPACT?`<label>דחיפות<select name="priority">${PR.map((p,i)=>`<option value="${i}"${i===1?' selected':''}>${p}</option>`).join('')}</select></label>`:`<div><span class="lbl" id="uL">דחיפות</span><div class="opts u" role="radiogroup" aria-labelledby="uL">${PR.map((p,i)=>`<label class="opt"><input type="radio" name="priority" value="${i}"${i===1?' checked':''}>${p}</label>`).join('')}</div></div>`}
   </fieldset>
   <fieldset id="fsRep" hidden><legend>מי מדווח?</legend>
   <div class="grid2">${PUB?`<div><span class="lbl">מדווח</span><b style="display:flex;align-items:center;min-height:52px;font-size:1.1rem">${esc(MEM?(MEM.first+' '+MEM.last):'')}</b><input type="hidden" name="rName" value="${esc(MEM?(MEM.first+' '+MEM.last):'')}"></div>`:`<label>שם המדווח ${R}<input name="rName" list="ppl" autocomplete="name"></label>`}<label>טלפון לחזרה ${R}<input name="rPhone" type="tel" inputmode="tel" autocomplete="tel"></label>
-  <label>יחידה / מחלקה<input name="rUnit" autocomplete="organization"></label>${PUB?'':`<label>התקבל דרך<select name="channel">${opts(CH,0)}</select></label>`}</div>
+  <label>שייכות<input name="rUnit" autocomplete="organization"></label>${PUB?'':`<label>התקבל דרך<select name="channel">${opts(CH,0)}</select></label>`}</div>
   ${PUB?'':`<label>נציג מטפל<input name="assignee" value="${esc(me())}"></label>
   <datalist id="ppl">${S.customers.map(c=>`<option value="${esc(c.name)}">${esc(c.phone)}</option>`).join('')}</datalist>`}</fieldset>
   <p id="fErr" class="late" role="alert"></p>
   <div class="row"><button class="pri big">שליחת הדיווח</button><button type="button" class="big" data-x>ביטול</button></div></form>`,1);
   const f=$('fT');
   const val=n=>{const e=f.querySelectorAll(`[name="${n}"]`);if(!e.length)return '';if(e[0].type==='radio'){const c=f.querySelector(`[name="${n}"]:checked`);return c?c.value:''}return e[0].value.trim()};
-  const bldgs=si=>{const L=SITES[si]||[];$('bWrap').hidden=!si;$('bFind').hidden=L.length<9;$('bFind').value='';
+  const bldgs=si=>{const L=SITES[si]||[];
+    if(COMPACT){const b=f.querySelector('select[name=bldg]');b.disabled=!si;b.innerHTML=si?`<option value="">בחרו מבנה…</option>`+L.map(x=>`<option${L.length===1?' selected':''}>${esc(x)}</option>`).join(''):'<option value="">קודם בחרו מתחם</option>';return}
+    $('bWrap').hidden=!si;$('bFind').hidden=L.length<9;$('bFind').value='';
     $('bldgs').innerHTML=L.map(b=>`<label class="opt"><input type="radio" name="bldg" value="${esc(b)}"${L.length===1?' checked':''}>${esc(b)}</label>`).join('')};
   const sync=()=>{const k=val('topic'),T=TK[k],ev=!!T?.ev,sub=val('sub'),out=ev&&sub===OUT;
     $('fsSub').hidden=!k;$('subL').textContent=ev?'איפה יתקיים האירוע?':'מה בדיוק התקלה?';
     $('fsEv').hidden=!ev;$('fsLoc').hidden=!k||(ev&&!out);$('fsDet').hidden=$('fsRep').hidden=!k;
-    $('locLg').textContent=out?'איפה במתחם?':'איפה התקלה?';$('bR').hidden=ev;$('locR').hidden=!out;
+    $('locLg').textContent=out?'איפה במתחם?':'איפה התקלה?';$('bR').hidden=ev;if($('bRC'))$('bRC').hidden=ev;$('locR').hidden=!out;
     $('locT').textContent=out?'תיאור המקום':'פירוט מיקום';$('locH').textContent=out?'לדוגמה: מגרש החניה הצפוני, הרחבה מול מבנה ארז':'קומה, חדר או נקודת ציון';
     $('fDesc').placeholder=ev?'סוג האירוע, שעות מדויקות, מספר משתתפים, ציוד נדרש (מיקרופונים, מקרן וכו׳)':'מה קרה, ממתי, האם התקלה חוזרת';};
   f.addEventListener('change',e=>{const n=e.target.name;
-    if(n==='topic'){const k=e.target.value;$('subs').innerHTML=subRadios(k);toast(`נבחר ${TK[k].n}. ${TK[k].ev?'בחרו את מקום האירוע':'בחרו את סוג התקלה'}`)}
+    if(n==='topic'){const k=e.target.value;$('subs').innerHTML=subRadios(k);if(!k){sync();return}if(!COMPACT)toast(`נבחר ${TK[k].n}. ${TK[k].ev?'בחרו את מקום האירוע':'בחרו את סוג התקלה'}`)}
     if(n==='site')bldgs(e.target.value);
     if(n==='topic'||n==='sub'||n==='site')sync()});
   $('bFind').addEventListener('input',e=>{const q=e.target.value.trim();$('bldgs').querySelectorAll('.opt').forEach(o=>o.hidden=!!q&&!o.textContent.includes(q))});
