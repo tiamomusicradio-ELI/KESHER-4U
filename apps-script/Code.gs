@@ -16,7 +16,7 @@ var COLS = {
             'תיאור קצר', 'פירוט', 'סטטוס', 'דחיפות', 'נציג מטפל', 'מדווח', 'התקבל דרך',
             'נפתחה', 'עודכנה', 'יעד', 'נסגרה', 'זמן טיפול (שעות)', 'יומן טיפול'],
   customers: ['שם', 'טלפון', 'יחידה / מחלקה', 'מייל', 'הערות'],
-  members: ['שם פרטי', 'שם משפחה', 'יחידה / מחלקה', 'טלפון', 'פעיל', 'נוסף', 'נוסף ע״י', 'כניסה אחרונה'],
+  members: ['שם פרטי', 'שם משפחה', 'שייכות', 'טלפון נייד', 'פעיל', 'נוסף', 'נוסף ע״י', 'כניסה אחרונה'],
 };
 var DATE_COLS = { tickets: ['מועד אירוע', 'נפתחה', 'עודכנה', 'יעד', 'נסגרה'], customers: [], members: ['נוסף', 'כניסה אחרונה'] };
 var MEMBER_DAYS = 30;            // כמה ימים מדווח נשאר מחובר בטלפון
@@ -389,6 +389,17 @@ function hmac_(text) { return b64_(Utilities.computeHmacSha256Signature(text, se
 function normName_(v) {
   return String(v || '').replace(/["'׳״`]/g, '').replace(/[-‐-―־]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 }
+function tokens_(v) { return normName_(v).split(' ').filter(String); }
+// Flexible name match for login: at least one word from the typed first name AND one (different) word from the
+// typed last name must appear somewhere in the member's full name — so "עידו / חיים-ברכה", "עידו-חיים / ברכה"
+// and "עידו / ברכה" all match the same person. The 4 digits must still be exact.
+function nameMatch_(first, last, d) {
+  var M = {}; tokens_(d.first + ' ' + d.last).forEach(function (t) { M[t] = 1; });
+  var A = tokens_(first).filter(function (t) { return M[t]; }), B = tokens_(last).filter(function (t) { return M[t]; });
+  for (var i = 0; i < A.length; i++) for (var j = 0; j < B.length; j++) if (A[i] !== B[j]) return true;
+  return false;
+}
+function sameName_(a, b) { return normName_(a.first + ' ' + a.last) === normName_(b.first + ' ' + b.last); }
 function codeHash_(first, last, digits) { return hmac_('code|' + normName_(first) + '|' + normName_(last) + '|' + digits); }
 function members_() {
   var sh = sheet_('members'), last = sh.getLastRow(), out = [];
@@ -411,16 +422,16 @@ function publicMember_(m) { return { first: m.data.first, last: m.data.last, uni
 
 function apiLogin(_, r) {
   if (!r || typeof r !== 'object') throw new Error('נתונים לא תקינים');
-  var first = String(r.first || '').slice(0, 40), last = String(r.last || '').slice(0, 40), digits = String(r.digits || '');
+  var first = String(r.first || '').slice(0, 60), last = String(r.last || '').slice(0, 60), digits = String(r.digits || '');
   if (!normName_(first) || !normName_(last) || !/^\d{4}$/.test(digits)) return { ok: false, reason: 'fields' };
-  var cache = CacheService.getScriptCache(), key = 'lf_' + hmac_('k|' + normName_(first) + '|' + normName_(last)).slice(0, 40);
+  var cache = CacheService.getScriptCache(), key = 'lf_' + hmac_('k|' + tokens_(first + ' ' + last).sort().join(' ')).slice(0, 40);
   var gkey = 'lg' + Math.floor(Date.now() / 6e5);
   var fails = Number(cache.get(key) || 0), glob = Number(cache.get(gkey) || 0);
   if (fails >= LOGIN_FAILS || glob >= 300) return { ok: false, reason: 'locked' };
-  var h = codeHash_(first, last, digits), all = members_(), m = null;
-  for (var i = 0; i < all.length; i++) {
+  var all = members_(), m = null;
+  for (var i = 0; i < all.length && !m; i++) {
     var d = all[i].data;
-    if (d.active !== false && d.hash === h && normName_(d.first) === normName_(first) && normName_(d.last) === normName_(last)) { m = all[i]; break; }
+    if (d.active !== false && nameMatch_(first, last, d) && d.hash === codeHash_(d.first, d.last, digits)) m = all[i];
   }
   if (!m) {
     cache.put(key, String(fails + 1), 900); cache.put(gkey, String(glob + 1), 900);
@@ -456,14 +467,20 @@ function apiMemberPut(token, id, d, actor) {
     var all = members_(), old = null;
     for (var i = 0; i < all.length; i++) {
       if (all[i].id === id) old = all[i].data;
-      else if (normName_(all[i].data.first) === normName_(first) && normName_(all[i].data.last) === normName_(last)) throw new Error('כבר קיים מורשה בשם הזה');
     }
     if (!old && !digits) throw new Error('למורשה חדש יש להזין 4 ספרות');
     var nameChanged = old && (normName_(old.first) !== normName_(first) || normName_(old.last) !== normName_(last));
     if (nameChanged && !digits) throw new Error('שינוי שם מחייב להזין שוב את 4 הספרות');
+    var hash = digits ? codeHash_(first, last, digits) : old.hash;
+    // אותו שם מותר (שני אנשים עם שם זהה) — אבל לא אותו שם עם אותן 4 ספרות, כי אז אי אפשר להבדיל ביניהם בכניסה
+    for (var k = 0; k < all.length; k++) {
+      var o = all[k].data;
+      if (all[k].id !== id && sameName_(o, { first: first, last: last }) && o.hash === codeHash_(o.first, o.last, digits || '----') ) throw new Error('כבר קיים מורשה עם אותו שם ואותן 4 ספרות');
+      if (all[k].id !== id && !digits && sameName_(o, { first: first, last: last }) && o.hash === hash) throw new Error('כבר קיים מורשה עם אותו שם ואותן 4 ספרות');
+    }
     var rec = {
       first: first, last: last, unit: str(d.unit, 80), phone: fmtPhone_(str(d.phone, 30)), active: d.active !== false,
-      hash: digits ? codeHash_(first, last, digits) : old.hash,
+      hash: hash,
       created: old ? old.created : Date.now(), by: old ? old.by : actor_(actor), lastLogin: old ? old.lastLogin || 0 : 0,
     };
     put_('members', id, rec, actor_(actor));
@@ -484,35 +501,38 @@ function fmtPhone_(p) {
 }
 
 // Staff only: bulk import of authorised reporters from an Excel sheet
-// rows: [{first, last, digits}] · update: true = existing name gets the new 4 digits (and is re-activated)
+// rows: [{first, last, digits, unit, phone}]
+// Same name + same 4 digits = the same person → skipped, or (update=true) gets the file's affiliation/phone and is re-activated.
+// Same name + different digits = a different person with the same name → added.
 function apiMemberImport(token, rows, update, actor) {
   if (!authOk_(token)) return denied_();
   if (!Array.isArray(rows) || rows.length > 2000) throw new Error('עד 2000 שורות בכל ייבוא');
   var who = actor_(actor), res = { added: 0, updated: 0, skipped: 0, errors: [] };
+  var str = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var all = members_(), byName = {}, seen = {};
-    all.forEach(function (m) { byName[normName_(m.data.first) + '|' + normName_(m.data.last)] = m; });
+    var all = members_(), seen = {};
     var sh = sheet_('members'), add = [], audits = [], now = Date.now();
     rows.forEach(function (r, i) {
-      var first = String(r && r.first || '').trim().slice(0, 40), last = String(r && r.last || '').trim().slice(0, 40);
-      var digits = String(r && r.digits || '').trim();
-      var line = 'שורה ' + (Number(r && r.line) || i + 2);
+      r = r || {};
+      var first = str(r.first, 40), last = str(r.last, 40), digits = str(r.digits, 4), unit = str(r.unit, 80), phone = str(r.phone, 30);
+      var line = 'שורה ' + (Number(r.line) || i + 2);
       if (!normName_(first) || !normName_(last)) { res.errors.push(line + ': חסר שם'); return; }
       if (!/^\d{4}$/.test(digits)) { res.errors.push(line + ' (' + first + ' ' + last + '): צריך בדיוק 4 ספרות'); return; }
-      var key = normName_(first) + '|' + normName_(last);
-      if (seen[key]) { res.errors.push(line + ' (' + first + ' ' + last + '): מופיע פעמיים בקובץ'); return; }
+      var h = codeHash_(first, last, digits), key = normName_(first + ' ' + last) + '|' + h;
+      if (seen[key]) { res.errors.push(line + ' (' + first + ' ' + last + '): מופיע פעמיים בקובץ עם אותן ספרות'); return; }
       seen[key] = 1;
-      var old = byName[key];
+      var old = null;
+      for (var j = 0; j < all.length && !old; j++) if (sameName_(all[j].data, { first: first, last: last }) && all[j].data.hash === codeHash_(all[j].data.first, all[j].data.last, digits)) old = all[j];
       if (old) {
         if (!update) { res.skipped++; return; }
-        var d = old.data; d.hash = codeHash_(d.first, d.last, digits); d.active = true;
+        var d = old.data; d.active = true; if (unit) d.unit = unit; if (phone) d.phone = fmtPhone_(phone);
         put_('members', old.id, d, who + ' (ייבוא)'); res.updated++;
         return;
       }
       var id = 'm' + now.toString(36) + Math.random().toString(36).slice(2, 7) + i;
-      var rec = { first: first, last: last, unit: '', phone: '', active: true, hash: codeHash_(first, last, digits), created: now, by: who + ' (ייבוא)', lastLogin: 0 };
+      var rec = { first: first, last: last, unit: unit, phone: fmtPhone_(phone), active: true, hash: h, created: now, by: who + ' (ייבוא)', lastLogin: 0 };
       add.push(readable_('members', rec).concat([txt_(id), now, false, txt_(JSON.stringify(rec))]));
       audits.push([new Date(), 'יצירה', 'מורשה', '', txt_(id), txt_(who + ' (ייבוא)'), '', txt_(JSON.stringify(rec))]);
       res.added++;

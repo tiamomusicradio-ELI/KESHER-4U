@@ -292,7 +292,7 @@ sp.addEventListener('click',finish);setTimeout(function(){if(!shown)finish()},25
   </section>
   <section id="v-members" hidden aria-labelledby="mh">
     <h2 id="mh">מורשי דיווח</h2>
-    <p class="note">רק מי שברשימה יכול לפתוח קריאה בדף הדיווח. הכניסה: שם פרטי, שם משפחה ו־4 הספרות האחרונות של המספר האישי. הספרות נשמרות מוצפנות, ואי אפשר לצפות בהן. אם מישהו שכח, מזינים לו 4 ספרות מחדש.</p>
+    <p class="note">רק מי שברשימה יכול לפתוח קריאה בדף הדיווח. הכניסה: שם פרטי, שם משפחה ו־4 הספרות האחרונות של המספר האישי. מספיקה מילה אחת מכל שם, כך ששמות מורכבים מתקבלים גם בחלוקה אחרת. אפשר לרשום שני אנשים עם שם זהה, כל עוד ה־4 ספרות שלהם שונות. הספרות נשמרות מוצפנות, ואי אפשר לצפות בהן. אם מישהו שכח, מזינים לו 4 ספרות מחדש.</p>
     <div class="bar">
       <label class="q">חיפוש<input id="mq" type="search" placeholder="שם, יחידה או טלפון"></label>
       <button class="pri" id="newM">+ הוספת מורשה</button>
@@ -396,6 +396,7 @@ function memberLogin(why){
     <div class="card">
     <label>שם פרטי<input id="mlF" autocomplete="given-name" required></label>
     <label>שם משפחה<input id="mlL" autocomplete="family-name" required></label>
+    <p class="hint" style="margin:-6px 0 12px">שם מורכב? אפשר לכתוב אותו בכל חלוקה, למשל "עידו חיים / ברכה" או "עידו / חיים־ברכה"</p>
     <label>4 ספרות אחרונות של המספר האישי<input id="mlD" type="password" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" style="letter-spacing:.5em;font-size:1.4rem;text-align:center" required></label>
     <p class="late" id="mlE" role="alert">${why==='expired'?'פג תוקף הכניסה, יש להזדהות מחדש':''}</p>
     <button class="pri big" style="width:100%">כניסה</button></div>
@@ -498,14 +499,14 @@ const tOpts=(v,all='כל הנושאים')=>`<option value="">${all}</option>`+TO
 function members(){
   const q=$('mq').value.trim().toLowerCase();
   const M=S.members.filter(m=>!q||[m.first,m.last,m.unit,m.phone].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.active===false)-(b.active===false)||String(a.last).localeCompare(b.last,'he')||String(a.first).localeCompare(b.first,'he'));
-  $('mTable').innerHTML=`<p class="note">${S.members.filter(m=>m.active!==false).length} מורשים פעילים מתוך ${S.members.length}</p>`+(M.length?`<div class="scroll"><table class="stack mlist"><thead><tr><th>שם</th><th>יחידה / מחלקה</th><th>טלפון</th><th>סטטוס</th><th>כניסה אחרונה</th><th>פעולות</th></tr></thead><tbody>${M.map(m=>`<tr class="${m.active===false?'off':''}"><td><b>${esc(m.first)} ${esc(m.last)}</b></td><td>${esc(m.unit)}</td><td class="num">${esc(m.phone)}</td><td><span class="pill${m.active===false?' no':''}">${m.active===false?'מושבת':'פעיל'}</span></td><td class="num">${m.lastLogin?fmt(m.lastLogin):'—'}</td><td><button data-m="${esc(m.id)}">עריכה</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">עדיין אין מורשים. הוסיפו את הראשון בכפתור "הוספת מורשה".</div>');
+  $('mTable').innerHTML=`<p class="note">${S.members.filter(m=>m.active!==false).length} מורשים פעילים מתוך ${S.members.length}</p>`+(M.length?`<div class="scroll"><table class="stack mlist"><thead><tr><th>שם</th><th>שייכות</th><th>טל׳ נייד</th><th>סטטוס</th><th>כניסה אחרונה</th><th>פעולות</th></tr></thead><tbody>${M.map(m=>`<tr class="${m.active===false?'off':''}"><td><b>${esc(m.first)} ${esc(m.last)}</b></td><td>${esc(m.unit)}</td><td class="num">${esc(m.phone)}</td><td><span class="pill${m.active===false?' no':''}">${m.active===false?'מושבת':'פעיל'}</span></td><td class="num">${m.lastLogin?fmt(m.lastLogin):'—'}</td><td><button data-m="${esc(m.id)}">עריכה</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">עדיין אין מורשים. הוסיפו את הראשון בכפתור "הוספת מורשה".</div>');
 }
 /* ---- bulk import of authorised reporters from Excel: first name | last name | 4 digits ---- */
 const normN=v=>String(v||'').replace(/["'׳״`]/g,'').replace(/[-‐-―־]/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
 function loadXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=window.XLSX_SRC||'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>rej(new Error('לא ניתן לטעון את רכיב האקסל — בדקו את החיבור'));document.head.append(sc)})}
 async function memberTemplate(){
-  try{const X=await loadXLSX();const ws=X.utils.aoa_to_sheet([['שם פרטי','שם משפחה','4 ספרות'],['ישראל','ישראלי',{t:'s',v:'0123'}],['רונית','כהן',{t:'s',v:'4567'}]]);
-    ws['!cols']=[{wch:16},{wch:18},{wch:10}];const wb=X.utils.book_new();wb.Workbook={Views:[{RTL:true}]};X.utils.book_append_sheet(wb,ws,'מורשים');X.writeFile(wb,'kesher-4u-members-template.xlsx');
+  try{const X=await loadXLSX();const ws=X.utils.aoa_to_sheet([['שם פרטי','שם משפחה','4 ספרות','שייכות','טל׳ נייד'],['ישראל','ישראלי',{t:'s',v:'0123'},'מחלקת קשר',{t:'s',v:'050-1234567'}],['עידו','חיים-ברכה',{t:'s',v:'4567'},'מבצעים',{t:'s',v:'052-7654321'}]]);
+    ws['!cols']=[{wch:16},{wch:18},{wch:10},{wch:18},{wch:14}];const wb=X.utils.book_new();wb.Workbook={Views:[{RTL:true}]};X.utils.book_append_sheet(wb,ws,'מורשים');X.writeFile(wb,'kesher-4u-members-template.xlsx');
     toast('קובץ הדוגמה ירד. מוחקים את שורות הדוגמה וממלאים את הרשימה')}catch(e){toast(e.message)}
 }
 function memberImport(){
@@ -515,36 +516,37 @@ function memberImport(){
       const raw=X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).map(r=>r.map(c=>String(c).trim()));
       if(!raw.length)return toast('הקובץ ריק');
       // header row? map columns by their titles, otherwise A, B, C
-      let ci=[0,1,2],start=0;const h=raw[0].map(normN);
-      if(h.some(x=>/שם|פרטי|משפחה|ספר|סיסמ/.test(x))){start=1;const f=k=>h.findIndex(x=>k.test(x));const a=f(/פרטי/),b=f(/משפחה/),c=f(/ספר|סיסמ|קוד|מס/);ci=[a<0?0:a,b<0?1:b,c<0?2:c]}
-      const exist=new Set(S.members.map(m=>normN(m.first)+'|'+normN(m.last))),seen=new Set();
-      const rows=[];raw.slice(start).forEach((r,i)=>{const first=r[ci[0]]||'',last=r[ci[1]]||'',rawD=String(r[ci[2]]||'');if(!first&&!last&&!rawD)return;
+      let ci=[0,1,2,3,4],start=0;const h=raw[0].map(normN);
+      if(h.some(x=>/שם|פרטי|משפחה|ספר|סיסמ/.test(x))){start=1;const f=k=>h.findIndex(x=>k.test(x));const a=f(/פרטי/),b=f(/משפחה/),c=f(/ספר|סיסמ|קוד/),u=f(/שייכ|יחיד|מחלק/),p=f(/טל|נייד|פלאפון|טלפון/);ci=[a<0?0:a,b<0?1:b,c<0?2:c,u<0?3:u,p<0?4:p]}
+      const exist=new Set(S.members.map(m=>normN(m.first+' '+m.last))),seen=new Set();
+      const rows=[];raw.slice(start).forEach((r,i)=>{const first=r[ci[0]]||'',last=r[ci[1]]||'',rawD=String(r[ci[2]]||''),unit=r[ci[3]]||'',rawP=String(r[ci[4]]||'');if(!first&&!last&&!rawD)return;
         const clean=rawD.replace(/[\s\-.]/g,''),notNum=/\D/.test(clean);let d=notNum?'':clean,note='';
         if(d.length>4){d=d.slice(-4);note='נלקחו 4 הספרות האחרונות'}else if(d.length>0&&d.length<4){d=d.padStart(4,'0');note='הושלמו אפסים בהתחלה (אקסל מוחק אותם)'}
-        const key=normN(first)+'|'+normN(last);let st='new',err='';
-        if(!normN(first)||!normN(last)){st='bad';err='חסר שם'}else if(notNum){st='bad';err='הסיסמה צריכה להכיל ספרות בלבד'}else if(d.length!==4){st='bad';err='אין 4 ספרות'}else if(seen.has(key)){st='bad';err='כפול בקובץ'}else if(exist.has(key))st='exists';
-        seen.add(key);rows.push({line:start+i+1,first,last,digits:d,st,err,note})});
+        let phone=rawP;{const pd=rawP.replace(/\D/g,'');if(/^5\d{8}$/.test(pd))phone='0'+pd;if(rawP&&!validPhone(phone)){note=(note?note+' · ':'')+'טלפון לא תקין, יישמר כמו שהוא'}}
+        const key=normN(first+' '+last)+'|'+d;let st='new',err='';
+        if(!normN(first)||!normN(last)){st='bad';err='חסר שם'}else if(notNum){st='bad';err='הסיסמה צריכה להכיל ספרות בלבד'}else if(d.length!==4){st='bad';err='אין 4 ספרות'}else if(seen.has(key)){st='bad';err='כפול בקובץ (אותו שם ואותן ספרות)'}else if(exist.has(normN(first+' '+last)))st='exists';
+        seen.add(key);rows.push({line:start+i+1,first,last,digits:d,unit,phone,st,err,note})});
       if(!rows.length)return toast('לא נמצאו שורות בקובץ');
       importPreview(rows,file.name)}catch(e){toast(e.message||'לא ניתן לקרוא את הקובץ')}};
   inp.click();
 }
 function importPreview(rows,name){
-  const n=st=>rows.filter(r=>r.st===st).length,lab={new:'<span class="pill">חדש</span>',exists:'<span class="pill" style="background:#e8eef7;color:#34479a">כבר ברשימה</span>',bad:'<span class="pill no">שגוי</span>'};
+  const n=st=>rows.filter(r=>r.st===st).length,lab={new:'<span class="pill">חדש</span>',exists:'<span class="pill" style="background:#e8eef7;color:#34479a">שם קיים</span>',bad:'<span class="pill no">שגוי</span>'};
   openD(`<div class="dh"><h2 id="dTitle" tabindex="-1">ייבוא מורשים מאקסל</h2><button data-x>סגירה ✕</button></div>
   <p class="note">${esc(name)} · ${rows.length} שורות</p>
-  <div class="kpis" style="margin:0 0 14px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><b>${n('new')}</b><span>ייתווספו</span></div><div class="kpi"><b>${n('exists')}</b><span>כבר ברשימה</span></div><div class="kpi${n('bad')?' hot':''}"><b>${n('bad')}</b><span>שגויות, לא ייובאו</span></div></div>
-  ${n('exists')?`<label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="impUpd" style="width:24px;min-height:24px"> לעדכן 4 ספרות (ולהפעיל מחדש) למי שכבר ברשימה</label>`:''}
-  <div class="scroll" style="max-height:46vh;overflow:auto;margin-bottom:12px"><table class="stack"><thead><tr><th>שורה</th><th>שם פרטי</th><th>שם משפחה</th><th>ספרות</th><th>מצב</th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td class="num">${r.line}</td><td>${esc(r.first)}</td><td>${esc(r.last)}</td><td class="num" dir="ltr">${r.digits?'••'+esc(r.digits.slice(-2)):'—'}</td><td>${lab[r.st]}${r.err?' <small class="late">'+esc(r.err)+'</small>':''}${r.note?' <small class="hint" style="display:inline">'+esc(r.note)+'</small>':''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="kpis" style="margin:0 0 14px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><b>${n('new')}</b><span>ייתווספו</span></div><div class="kpi"><b>${n('exists')}</b><span>שם שכבר ברשימה</span></div><div class="kpi${n('bad')?' hot':''}"><b>${n('bad')}</b><span>שגויות, לא ייובאו</span></div></div>
+  ${n('exists')?`<p class="note" style="margin:0 0 8px"><b>"שם קיים"</b>: אם גם 4 הספרות זהות, זה אותו אדם. אם הספרות שונות, ייווסף מורשה נוסף עם אותו שם.</p><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="impUpd" style="width:24px;min-height:24px"> לעדכן שייכות וטלפון (ולהפעיל מחדש) למורשים שכבר קיימים</label>`:''}
+  <div class="scroll" style="max-height:46vh;overflow:auto;margin-bottom:12px"><table class="stack"><thead><tr><th>שורה</th><th>שם פרטי</th><th>שם משפחה</th><th>ספרות</th><th>שייכות</th><th>טל׳ נייד</th><th>מצב</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td class="num">${r.line}</td><td>${esc(r.first)}</td><td>${esc(r.last)}</td><td class="num" dir="ltr">${r.digits?'••'+esc(r.digits.slice(-2)):'—'}</td><td>${esc(r.unit)}</td><td class="num" dir="ltr">${esc(r.phone)}</td><td>${lab[r.st]}${r.err?' <small class="late">'+esc(r.err)+'</small>':''}${r.note?' <small class="hint" style="display:inline">'+esc(r.note)+'</small>':''}</td></tr>`).join('')}</tbody></table></div>
   <p id="impMsg" class="late" role="alert"></p>
   <div class="row"><button class="pri big" id="impGo">ייבוא</button><button type="button" class="big" data-x>ביטול</button></div>`,1);
-  const go=$('impGo'),upd=$('impUpd'),cnt=()=>{const k=n('new')+(upd&&upd.checked?n('exists'):0);go.textContent=k?`ייבוא ${k} מורשים`:'אין מה לייבא';go.disabled=!k};
+  const go=$('impGo'),upd=$('impUpd'),cnt=()=>{const k=n('new')+n('exists');go.textContent=k?`ייבוא ${k} שורות`:'אין מה לייבא';go.disabled=!k};
   if(upd)upd.onchange=cnt;cnt();
-  go.onclick=async()=>{const u=!!(upd&&upd.checked),send=rows.filter(r=>r.st==='new'||(u&&r.st==='exists')).map(({line,first,last,digits})=>({line,first,last,digits}));
+  go.onclick=async()=>{const u=!!(upd&&upd.checked),send=rows.filter(r=>r.st==='new'||r.st==='exists').map(({line,first,last,digits,unit,phone})=>({line,first,last,digits,unit,phone}));
     go.disabled=true;go.textContent='מייבא…';
     try{const r=await call('apiMemberImport',send,u,me());if(r&&r.auth===false)return login(r.setup);
       openD(`<div class="dh"><h2 id="dTitle" tabindex="-1">הייבוא הסתיים ✓</h2><button data-x>סגירה ✕</button></div>
-      <div class="kpis" style="margin:0 0 14px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><b>${r.added}</b><span>נוספו</span></div><div class="kpi"><b>${r.updated}</b><span>עודכנו</span></div><div class="kpi"><b>${r.skipped}</b><span>דולגו</span></div></div>
+      <div class="kpis" style="margin:0 0 14px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><b>${r.added}</b><span>נוספו</span></div><div class="kpi"><b>${r.updated}</b><span>עודכנו</span></div><div class="kpi"><b>${r.skipped}</b><span>קיימים, לא שונו</span></div></div>
       ${r.errors.length?`<p><b>לא יובאו:</b></p><ul>${r.errors.map(e=>'<li>'+esc(e)+'</li>').join('')}</ul>`:''}
       <div class="row"><button class="pri big" data-x>סגירה</button></div>`);
       since=0;pull()}
@@ -557,8 +559,8 @@ function member(id){
   <label>שם פרטי <span class="rq" aria-hidden="true">*</span><input name="first" value="${esc(m?.first)}" autocomplete="off"></label>
   <label>שם משפחה <span class="rq" aria-hidden="true">*</span><input name="last" value="${esc(m?.last)}" autocomplete="off"></label>
   <label>4 ספרות אחרונות של מס׳ אישי ${m?'<span class="hint">השאירו ריק כדי לא לשנות</span>':'<span class="rq" aria-hidden="true">*</span>'}<input name="digits" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off" dir="ltr"></label>
-  <label>טלפון<input name="phone" type="tel" inputmode="tel" value="${esc(m?.phone)}"></label>
-  <label>יחידה / מחלקה<input name="unit" value="${esc(m?.unit)}"></label>
+  <label>טל׳ נייד<input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="050-1234567" value="${esc(m?.phone)}"></label>
+  <label>שייכות<input name="unit" value="${esc(m?.unit)}"></label>
   ${m?`<label>סטטוס<select name="active"><option value="1"${m.active!==false?' selected':''}>פעיל: יכול לדווח</option><option value="0"${m.active===false?' selected':''}>מושבת: לא יכול להיכנס</option></select></label>`:''}
   </div><p id="mErr" class="late" role="alert"></p>
   <div class="row"><button class="pri big">${m?'שמירה':'הוספה לרשימה'}</button>${m?'<button type="button" class="dng" id="dM">מחיקה מהרשימה</button>':''}</div>
