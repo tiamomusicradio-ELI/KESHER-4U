@@ -751,7 +751,7 @@ function ticket(id,keep){
   const t=S.tickets.find(x=>x.id===id);if(!t)return closeD();openId='t:'+id;const c=cust(t.custId)||{},T=tp(t);
   openD(`<div class="dh" style="${vars(t)}"><div style="display:flex;gap:12px;align-items:center">${icon(t.topic)}<div><small class="num">#${esc(t.num)} · <span class="tt">${T.n} · ${esc(t.sub)}</span></small><h2 id="dTitle" tabindex="-1">${esc(t.title)}</h2></div></div><button data-x>סגירה ✕</button></div>
   <div class="m"><span class="tag p${t.priority}">${PR[t.priority]}</span>${left(t)}<span>יעד: ${fmt(t.due)}</span><span>נפתחה: ${fmt(t.created)}</span></div>
-  <p>📍 <b>${esc(where(t))||esc(t.sub)||'—'}</b>${t.eventAt?`<br>🗓 מועד האירוע: <b>${when(t)}</b>${tp(t).sz?' · '+tp(t).sz:''}`:''}<br>מדווח: <button class="btn" data-c="${esc(c.id||'')}" style="min-height:40px;padding:0 12px">${esc(t.custName)}</button> <span class="num">${esc(c.phone||'')}</span>${c.company?' · '+esc(c.company):''}</p>
+  <p>📍 <b>${esc(where(t))||esc(t.sub)||'—'}</b>${t.eventAt?`<br>🗓 מועד האירוע: <b>${when(t)}</b>${tp(t).sz?' · '+tp(t).sz:''}`:''}<br>מדווח: <button class="btn" data-c="${esc(c.id||'')}" style="min-height:40px;padding:0 12px">${esc(t.custName)}</button> <span class="num" dir="ltr">${esc(c.phone||'—')}</span> <button type="button" id="fixPh" style="min-height:36px;padding:0 10px;font-size:.85rem">✎ תיקון טלפון</button>${c.company?' · '+esc(c.company):''}</p>
   ${t.desc?`<p style="white-space:pre-wrap">${esc(t.desc)}</p>`:''}
   <div class="row" style="margin:0 0 14px"><button type="button" id="editT">✎ עריכת פרטי התקלה</button>${waPhone(t)?`<button type="button" class="wa" id="waT">${WA_ICON}וואטסאפ למדווח</button>`:''}</div>
   ${t.orig?`<details class="srow" style="margin-bottom:14px"><summary style="display:block;min-height:0"><b>הדיווח המקורי</b> <small class="hint" style="display:inline">(לפני תיקון בשטח)</small></summary><p style="margin:8px 0 0">${esc(TK[t.orig.topic]?.n||t.orig.topic)} · ${esc(t.orig.sub)}<br>📍 ${esc(where(t.orig))||'—'}${t.orig.eventAt?'<br>🗓 '+when(t.orig):''}<br>${esc(t.orig.title)}${t.orig.desc?'<br><span style="white-space:pre-wrap">'+esc(t.orig.desc)+'</span>':''}</p></details>`:''}
@@ -775,6 +775,7 @@ function ticket(id,keep){
   $('fL').onsubmit=async e=>{e.preventDefault();const f=e.target;if(!f.text.value.trim())return f.text.focus();const by=f.by.value.trim()||'נציג',at=now();ls('agent',by);
     if(await save('tickets',t.id,{...t,updated:at,log:[...(t.log||[]),{at,by,text:f.text.value.trim()}]}))toast('העדכון נוסף ליומן')};
   $('editT').onclick=()=>editTicket(t.id);
+  $('fixPh').onclick=()=>fixPhone(t.id);
   if($('waT'))$('waT').onclick=()=>sendWA(t.id);
   $('dT').onclick=e=>{if(e.target.dataset.sure){del('tickets',t.id);closeD();toast('הקריאה נמחקה')}else{e.target.dataset.sure=1;e.target.textContent='לחצו שוב לאישור המחיקה'}};
 }
@@ -790,6 +791,26 @@ async function sendWA(id){const t=S.tickets.find(x=>x.id===id);if(!t)return;cons
   if(!ph)return toast('אין למדווח מספר נייד תקין');
   window.open(`https://wa.me/${ph}?text=${encodeURIComponent(waText(t))}`,'_blank','noopener');
   const at=now();save('tickets',t.id,{...t,updated:at,log:[...(t.log||[]),{at,by:me()||'צוות',sys:1,text:`נשלחה הודעת וואטסאפ למדווח (${ST[t.status]})`}]})}
+const fmtPh=p=>{const d=String(p||'').replace(/\D/g,'').replace(/^972/,'0');return /^0[57]\d{8}$/.test(d)?d.slice(0,3)+'-'+d.slice(3):/^0[2-46-9]\d{7}$/.test(d)?d.slice(0,2)+'-'+d.slice(2):String(p||'').trim()};
+function fixPhone(id){
+  const t=S.tickets.find(x=>x.id===id);if(!t)return;const c=cust(t.custId)||{};openId=null;
+  openD(`<div class="dh"><h2 id="dTitle" tabindex="-1">תיקון טלפון המדווח</h2><button data-x>סגירה ✕</button></div>
+  <p>${esc(t.custName)} · קריאה #${esc(t.num)}</p>
+  <form id="fPh" novalidate><label>טל׳ נייד<input id="phN" type="tel" inputmode="tel" dir="ltr" maxlength="12" placeholder="050-1234567" value="${esc(c.phone||'')}"></label>
+  <p class="note" style="margin-top:-4px">הטלפון יתעדכן אצל המדווח, וישמש גם לקריאות הבאות שלו ולהודעות הוואטסאפ.</p>
+  <p id="phE" class="late" role="alert"></p>
+  <div class="row"><button class="pri big">שמירה</button><button type="button" class="big" id="phBack">חזרה לקריאה</button></div></form>`);
+  const inp=$('phN');inp.focus();inp.select();
+  inp.addEventListener('input',e=>{const el=e.target,dg=el.value.replace(/\D/g,'').slice(0,10);el.value=/^0[57]/.test(dg)&&dg.length>3?dg.slice(0,3)+'-'+dg.slice(3):/^0[2-46-9]/.test(dg)&&dg.length>2?dg.slice(0,2)+'-'+dg.slice(2):dg});
+  $('phBack').onclick=()=>ticket(t.id);
+  $('fPh').onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();
+    if(!validPhone(v)){$('phE').textContent='יש להזין מספר טלפון תקין, למשל 050-1234567';inp.focus();return}
+    const nv=fmtPh(v),old=c.phone||'';if(nv===fmtPh(old)){$('phE').textContent='המספר לא השתנה';return}
+    const b=e.target.querySelector('.pri');b.disabled=true;b.textContent='שומר…';
+    let ok=true;if(c.id)ok=await save('customers',c.id,{...c,phone:nv});
+    if(ok){const at=now();ok=await save('tickets',t.id,{...t,updated:at,log:[...(t.log||[]),{at,by:me()||'צוות',sys:1,text:`טלפון המדווח תוקן: ${old||'—'} ← ${nv}`}]})}
+    if(ok){toast('הטלפון עודכן');ticket(t.id)}else{b.disabled=false;b.textContent='שמירה'}};
+}
 function editTicket(id){
   const t=S.tickets.find(x=>x.id===id);if(!t)return;openId=null;
   const td=t.eventAt?new Date(t.eventAt-new Date(t.eventAt).getTimezoneOffset()*6e4).toISOString().slice(0,10):'';
