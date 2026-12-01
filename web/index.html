@@ -346,7 +346,7 @@ sp.addEventListener('click',finish);setTimeout(function(){if(!shown)finish()},25
   </section>
   <section id="v-members" hidden aria-labelledby="mh">
     <h2 id="mh">מורשי דיווח</h2>
-    <p class="note">רק מי שברשימה יכול לפתוח קריאה בדף הדיווח. הכניסה: שם פרטי, שם משפחה ו־4 הספרות האחרונות של המספר האישי. מספיקה מילה אחת מכל שם, כך ששמות מורכבים מתקבלים גם בחלוקה אחרת. אפשר לרשום שני אנשים עם שם זהה, כל עוד ה־4 ספרות שלהם שונות. הספרות נשמרות מוצפנות, ואי אפשר לצפות בהן. אם מישהו שכח, מזינים לו 4 ספרות מחדש.</p>
+    <p class="note">רק מי שברשימה יכול לפתוח קריאה בדף הדיווח. הכניסה: שם פרטי, שם משפחה ו־4 הספרות האחרונות של ה־ID. מספיקה מילה אחת מכל שם, כך ששמות מורכבים מתקבלים גם בחלוקה אחרת. אפשר לרשום שני אנשים עם שם זהה, כל עוד ה־4 ספרות שלהם שונות. הספרות נשמרות מוצפנות, ואי אפשר לצפות בהן. אם מישהו שכח, מזינים לו 4 ספרות מחדש.</p>
     <div class="bar">
       <label class="q">חיפוש<input id="mq" type="search" placeholder="שם, יחידה או טלפון"></label>
       <button class="pri" id="newM">+ הוספת מורשה</button>
@@ -451,7 +451,7 @@ function memberLogin(why){
     <label>שם פרטי<input id="mlF" autocomplete="given-name" required></label>
     <label>שם משפחה<input id="mlL" autocomplete="family-name" required></label>
     <p class="hint" style="margin:-6px 0 12px">שם מורכב? אפשר לכתוב אותו בכל חלוקה, למשל "עידו חיים / ברכה" או "עידו / חיים־ברכה"</p>
-    <label>4 ספרות אחרונות של המספר האישי<input id="mlD" type="password" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" style="letter-spacing:.5em;font-size:1.4rem;text-align:center" required></label>
+    <label>הקלד 4 ספרות אחרונות של ID<input id="mlD" type="password" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" style="letter-spacing:.5em;font-size:1.4rem;text-align:center" required></label>
     <p class="late" id="mlE" role="alert">${why==='expired'?'פג תוקף הכניסה, יש להזדהות מחדש':''}</p>
     <button class="pri big" style="width:100%">כניסה</button></div>
     <p class="foot2">לא ברשימה? פנו לממונה בכיר יותר אצלכם ביחידה.</p>
@@ -612,7 +612,7 @@ function member(id){
   <form id="fM" novalidate><div class="grid2">
   <label>שם פרטי <span class="rq" aria-hidden="true">*</span><input name="first" value="${esc(m?.first)}" autocomplete="off"></label>
   <label>שם משפחה <span class="rq" aria-hidden="true">*</span><input name="last" value="${esc(m?.last)}" autocomplete="off"></label>
-  <label>4 ספרות אחרונות של מס׳ אישי ${m?'<span class="hint">השאירו ריק כדי לא לשנות</span>':'<span class="rq" aria-hidden="true">*</span>'}<input name="digits" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off" dir="ltr"></label>
+  <label>4 ספרות אחרונות של ID ${m?'<span class="hint">השאירו ריק כדי לא לשנות</span>':'<span class="rq" aria-hidden="true">*</span>'}<input name="digits" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off" dir="ltr"></label>
   <label>טל׳ נייד<input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="050-1234567" value="${esc(m?.phone)}"></label>
   <label>שייכות<input name="unit" value="${esc(m?.unit)}"></label>
   ${m?`<label>סטטוס<select name="active"><option value="1"${m.active!==false?' selected':''}>פעיל: יכול לדווח</option><option value="0"${m.active===false?' selected':''}>מושבת: לא יכול להיכנס</option></select></label>`:''}
