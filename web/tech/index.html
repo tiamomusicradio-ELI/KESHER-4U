@@ -71,7 +71,7 @@ html.splash .splashv.out img{opacity:0;transform:scale(1.55);transition:opacity 
 .wm{white-space:nowrap;font-size:clamp(1.5rem,3vw,2.2rem);font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--ink)}
 .wm b{background:linear-gradient(90deg,#b8086a,#a3361f);-webkit-background-clip:text;background-clip:text;color:transparent}
 :root.hc .wm b{color:#000;background:none}
-html.pub nav,html.pub .kpis,html.pub #v-board,html.pub #v-tickets,html.pub #v-stats,html.pub #v-people,html.pub #v-members{display:none!important}
+html.pub nav,html.pub .kpis,html.pub #v-board,html.pub #v-tickets,html.pub #v-stats,html.pub #v-people,html.pub #v-members,html.pub #v-doc{display:none!important}
 .who{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:.95rem}.who[hidden]{display:none}
 .who button{min-height:40px;padding:0 12px;font-size:.9rem}
 .mlist .off td{color:var(--mut);text-decoration:line-through}
@@ -204,6 +204,19 @@ fieldset>legend{font-size:1.15rem;font-weight:800;margin-bottom:10px;padding:0}
 .opt:has(input:checked) .ic{background:rgba(255,255,255,.2);border:2px solid #fff}
 .opts.u .opt{justify-content:center;text-align:center;min-height:56px}
 .opts.u .opt:has(input:checked)::after{content:none}
+.dform{background:var(--card);border:3px solid var(--line);box-shadow:0 5px 0 var(--line);border-radius:18px;padding:16px 18px;margin-bottom:26px}
+.dform fieldset{animation:dIn .35s ease both}@keyframes dIn{from{opacity:0;transform:translateY(8px)}}
+.dform .opts.s{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+.dform .opts.u{grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr))}
+.dsum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.dsum span{background:var(--sea);border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.95rem}
+.rep table{width:100%;border-collapse:collapse;margin:0 0 18px}.rep th,.rep td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:start}.rep td.n,.rep th.n{text-align:end;font-variant-numeric:tabular-nums;width:90px}
+.rep tr.tot td{font-weight:800;border-top:3px solid var(--ink)}.rep tr.grp td{font-weight:800;background:var(--sea)}.rep tr.sub td:first-child{padding-inline-start:26px}
+.rep .rh{display:none}
+.pill.doc{background:#efe7fb;color:#5b2a9b}
+@media(max-width:700px){.dform{padding:12px}.dform .opts.t{grid-template-columns:1fr 1fr}.dform .opts.t .opt{min-height:60px;font-size:.92rem;padding:8px}.dform .opts.t .opt .ic{width:34px;height:34px}.dform .opts.s,.dform .opts.b{grid-template-columns:1fr 1fr}.dform .opts.s .opt,.dform .opts.b .opt{min-height:52px;font-size:.92rem}}
+html.prep body>*:not(main),html.prep main>*:not(#v-doc),html.prep #v-doc>*:not(#docRep){display:none!important}
+html.prep .rep .rh{display:block}
+@media print{html.prep body{background:#fff}html.prep .rep table{page-break-inside:auto}html.prep .rep tr{page-break-inside:avoid}}
 .sts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
 .sts button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:#000;box-shadow:0 5px 0 #000;font-weight:800}
 .log{border-inline-start:3px solid var(--line);padding-inline-start:16px;margin:10px 0;list-style:none}
@@ -287,6 +300,7 @@ sp.addEventListener('click',finish);setTimeout(function(){if(!shown)finish()},25
       <li><a href="#stats" id="n-stats">פילוח</a></li>
       <li><a href="#people" id="n-people">מדווחים</a></li>
       <li><a href="#members" id="n-members">מורשים</a></li>
+      <li><a href="#doc" id="n-doc">תיעוד</a></li>
     </ul></nav>
     <div class="tools">
     <span class="who" id="who" hidden><span id="whoName"></span><button type="button" id="logoutBtn">יציאה</button></span>
@@ -355,6 +369,18 @@ sp.addEventListener('click',finish);setTimeout(function(){if(!shown)finish()},25
     </div>
     <div id="mTable"></div>
   </section>
+  <section id="v-doc" hidden aria-labelledby="doh">
+    <h2 id="doh">תיעוד אירועים</h2>
+    <p class="note">לרישום אירועים וטיפולים שכבר בוצעו, בלי לפתוח קריאה לטיפול. בוחרים בריבועים שלב אחרי שלב ולוחצים "שמירה וסגירה". הרשומה נשמרת כסגורה, מסומנת "תיעוד", ונספרת בדוח החצי־שנתי.</p>
+    <form id="fDoc" class="dform steps" novalidate></form>
+    <h2 id="rph">דוח לפי תקופה</h2>
+    <div class="bar"><label>תקופה<select id="rPer"></select></label>
+      <label>מה לספור<select id="rWhat"><option value="all">הכל: תיעוד + קריאות שנסגרו</option><option value="doc">תיעוד בלבד</option><option value="tk">קריאות שנסגרו בלבד</option></select></label>
+      <button type="button" id="rPrint">🖨 הדפסה / PDF</button><button type="button" id="rXls">⬇ ייצוא לאקסל</button></div>
+    <div id="docRep" class="rep"></div>
+    <h2 style="margin-top:28px">תיעודים אחרונים</h2>
+    <div id="docList"></div>
+  </section>
 </main>
 <footer class="foot" id="foot"></footer>
 <div class="veil" id="veil"></div>
@@ -376,7 +402,7 @@ const I={
  evl:'<rect x="5" y="2" width="14" height="20" rx="2.5"/><circle cx="12" cy="15" r="3.6"/><circle cx="12" cy="7" r="1.7"/>'};
 const TK=Object.fromEntries(TOP.map(t=>[t.k,t]));
 const ST=['חדשה','בטיפול','ממתינה למדווח','סגורה'],PR=['נמוכה','רגילה','גבוהה','דחופה'],SLA_H=[168,72,24,4];
-const CH=['טלפון','מכשיר קשר','מייל','וואטסאפ','פנייה אישית','דיווח עצמי באתר'];
+const CH=['טלפון','מכשיר קשר','מייל','וואטסאפ','פנייה אישית','דיווח עצמי באתר','תיעוד מנהל'];
 const PUB=window.K4U_MODE==='public';
 const S={tickets:[],customers:[],members:[]};
 let view='report',openId=null,lastFocus=null;
@@ -502,7 +528,7 @@ function exportCSV(){
 
 /* ---- views ---- */
 function kpis(){
-  const T=S.tickets,open=T.filter(t=>t.status!==3),wk=now()-7*24*H,cl=T.filter(t=>t.status===3&&t.closed>wk);
+  const T=S.tickets,open=T.filter(t=>t.status!==3),wk=now()-7*24*H,cl=T.filter(t=>t.status===3&&!t.doc&&t.closed>wk);
   const avg=cl.length?cl.reduce((a,t)=>a+(t.closed-t.created),0)/cl.length:0;
   $('kpis').innerHTML=[[open.length,'קריאות פתוחות'],[open.filter(t=>t.priority===3).length,'דחופות פתוחות',1],[open.filter(late).length,'חרגו מזמן היעד',1],[cl.length,'נסגרו ב־7 ימים'],[avg?dur(avg):'—','זמן טיפול ממוצע']]
     .map(([v,l,h])=>`<li class="kpi${h&&v>0?' hot':''}"><b>${v}</b><span>${l}</span></li>`).join('');
@@ -516,7 +542,7 @@ const card=t=>`<button class="tk" data-t="${esc(t.id)}" style="${vars(t)}"><span
   <span class="t">${esc(t.title)}</span><span class="m"><span class="tt">${tp(t).n}${t.sub?' · '+esc(t.sub):''}</span></span><span class="m">${t.eventAt?`<span>🗓 ${when(t)}</span>`:''}${where(t)?`<span>📍 ${esc(where(t))}</span>`:''}${t.assignee?`<span>מטפל: ${esc(t.assignee)}</span>`:''}</span></button>`;
 function board(){
   const q=$('bq').value.trim().toLowerCase(),as=$('bAs').value,k=$('bTp').value;
-  const T=S.tickets.filter(t=>match(t,q)&&(!as||t.assignee===as)&&(!k||t.topic===k));
+  const T=S.tickets.filter(t=>!t.doc&&match(t,q)&&(!as||t.assignee===as)&&(!k||t.topic===k));
   $('board').innerHTML=ST.map((s,i)=>{let L=T.filter(t=>t.status===i);const n=L.length;
     L=i===3?L.sort((a,b)=>b.closed-a.closed).slice(0,12):L.sort((a,b)=>a.due-b.due||b.priority-a.priority);
     return `<section class="lane" aria-label="${s}, ${n} קריאות"><h3>${s}<small>${n}</small></h3>${L.map(card).join('')||'<div class="empty">אין קריאות</div>'}</section>`}).join('');
@@ -526,7 +552,7 @@ function table(){
   let T=S.tickets.filter(t=>match(t,q)&&(!k||t.topic===k)&&(!sb||t.sub===sb)&&(st===''||t.status==st)&&(!si||t.site===si));
   lastT=T;
   T.sort(so==='new'?(a,b)=>b.created-a.created:so==='upd'?(a,b)=>b.updated-a.updated:(a,b)=>(a.status===3)-(b.status===3)||a.due-b.due);
-  $('tTable').innerHTML=T.length?`<p class="note">${T.length} קריאות</p><div class="scroll"><table class="stack"><thead><tr><th>מס׳</th><th>קריאה</th><th>נושא</th><th>תת־נושא</th><th>מיקום / מועד</th><th>סטטוס</th><th>דחיפות</th><th>נפתחה</th><th>יעד</th></tr></thead><tbody>${T.map(t=>`<tr><td class="num">#${esc(t.num)}</td><td><button data-t="${esc(t.id)}">${esc(t.title)}</button></td><td class="tt" style="${vars(t)}">${tp(t).n}</td><td>${esc(t.sub)}</td><td>${esc(where(t))}${t.eventAt?`${where(t)?'<br>':''}🗓 ${when(t)}`:''}</td><td>${ST[t.status]}</td><td><span class="tag p${t.priority}">${PR[t.priority]}</span></td><td class="num">${fmt(t.created)}</td><td class="num">${left(t)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">לא נמצאו קריאות התואמות לסינון</div>';
+  $('tTable').innerHTML=T.length?`<p class="note">${T.length} קריאות</p><div class="scroll"><table class="stack"><thead><tr><th>מס׳</th><th>קריאה</th><th>נושא</th><th>תת־נושא</th><th>מיקום / מועד</th><th>סטטוס</th><th>דחיפות</th><th>נפתחה</th><th>יעד</th></tr></thead><tbody>${T.map(t=>`<tr><td class="num">#${esc(t.num)}</td><td><button data-t="${esc(t.id)}">${esc(t.title)}</button></td><td class="tt" style="${vars(t)}">${tp(t).n}</td><td>${esc(t.sub)}</td><td>${esc(where(t))}${t.eventAt?`${where(t)?'<br>':''}🗓 ${when(t)}`:''}</td><td>${t.doc?'<span class="pill doc">תיעוד</span>':ST[t.status]}</td><td><span class="tag p${t.priority}">${PR[t.priority]}</span></td><td class="num">${fmt(t.created)}</td><td class="num">${left(t)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">לא נמצאו קריאות התואמות לסינון</div>';
 }
 const PIN='<span class="ic" aria-hidden="true" style="--tc:#10202a"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>';
 function srow(head,ic,L,mx,parts,color){
@@ -632,7 +658,7 @@ function render(){
   kpis();
   const as=[...new Set(S.tickets.map(t=>t.assignee).filter(Boolean))].sort(),a=$('bAs').value;
   $('bAs').innerHTML='<option value="">כל הנציגים</option>'+as.map(x=>`<option${x===a?' selected':''}>${esc(x)}</option>`).join('');
-  ({report:tiles,board,tickets:table,stats,people,members})[view]();
+  ({report:tiles,board,tickets:table,stats,people,members,doc:docView})[view]();
   if(openId&&openId.startsWith('t:')&&$('drawer').classList.contains('on')&&!$('drawer').contains(document.activeElement))ticket(openId.slice(2),1);
 }
 
@@ -750,7 +776,7 @@ function newTicket(k){
 function ticket(id,keep){
   const t=S.tickets.find(x=>x.id===id);if(!t)return closeD();openId='t:'+id;const c=cust(t.custId)||{},T=tp(t);
   openD(`<div class="dh" style="${vars(t)}"><div style="display:flex;gap:12px;align-items:center">${icon(t.topic)}<div><small class="num">#${esc(t.num)} · <span class="tt">${T.n} · ${esc(t.sub)}</span></small><h2 id="dTitle" tabindex="-1">${esc(t.title)}</h2></div></div><button data-x>סגירה ✕</button></div>
-  <div class="m"><span class="tag p${t.priority}">${PR[t.priority]}</span>${left(t)}<span>יעד: ${fmt(t.due)}</span><span>נפתחה: ${fmt(t.created)}</span></div>
+  <div class="m">${t.doc?'<span class="pill doc">תיעוד מנהל</span>':''}<span class="tag p${t.priority}">${PR[t.priority]}</span>${left(t)}<span>יעד: ${fmt(t.due)}</span><span>נפתחה: ${fmt(t.created)}</span></div>
   <p>📍 <b>${esc(where(t))||esc(t.sub)||'—'}</b>${t.eventAt?`<br>🗓 מועד האירוע: <b>${when(t)}</b>${tp(t).sz?' · '+tp(t).sz:''}`:''}<br>מדווח: <button class="btn" data-c="${esc(c.id||'')}" style="min-height:40px;padding:0 12px">${esc(t.custName)}</button> <span class="num" dir="ltr">${esc(c.phone||'—')}</span> <button type="button" id="fixPh" style="min-height:36px;padding:0 10px;font-size:.85rem">✎ תיקון טלפון</button>${c.company?' · '+esc(c.company):''}</p>
   ${t.desc?`<p style="white-space:pre-wrap">${esc(t.desc)}</p>`:''}
   <div class="row" style="margin:0 0 14px"><button type="button" id="editT">✎ עריכת פרטי התקלה</button>${waPhone(t)?`<button type="button" class="wa" id="waT">${WA_ICON}וואטסאפ למדווח</button>`:''}</div>
@@ -875,12 +901,101 @@ $('newM').onclick=()=>member(null);
 $('impM').onclick=memberImport;
 $('tplM').onclick=memberTemplate;
 $('bTp').innerHTML=tOpts('');$('tTp').innerHTML=tOpts('');$('tSt').innerHTML='<option value="">כל הסטטוסים</option>'+opts(ST,-1);
+/* ---- documentation-only entries (manager): tap tiles step by step, saved closed, counted in period reports ---- */
+const dLocal=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const docAt=t=>t.eventAt||t.created;
+const DAYS=[['0','היום'],['1','אתמול'],['2','שלשום'],['x','תאריך אחר']];
+function docForm(){
+  const f=$('fDoc'),R='<span class="rq" aria-hidden="true">*</span>';
+  const tile=(name,v,label,extra='')=>`<label class="opt"${extra}><input type="radio" name="${name}" value="${esc(v)}">${label}</label>`;
+  f.innerHTML=`<div class="dsum" id="dSum" aria-live="polite"></div>
+  <fieldset><legend>מה תועד? ${R}</legend><div class="opts t">${TOP.map(t=>`<label class="opt" style="--tc:${t.c}"><input type="radio" name="topic" value="${t.k}">${icon(t.k)}<span>${t.n}${t.sz?`<small class="hint" style="color:inherit">${t.sz}</small>`:''}</span></label>`).join('')}</div></fieldset>
+  <fieldset id="dfSub" hidden><legend id="dSubL">סוג ${R}</legend><div class="opts s" id="dSubs"></div></fieldset>
+  <fieldset id="dfDate" hidden><legend>מתי? ${R}</legend><div class="opts u">${DAYS.map(([v,l])=>tile('day',v,l)).join('')}</div>
+    <div id="dDateW" hidden><label>תאריך<input type="date" name="date" max="${dLocal(now())}"></label></div>
+    <div id="dSlotW" hidden><span class="lbl" id="dSlL">חלק היום ${R}</span><div class="opts u2" role="radiogroup" aria-labelledby="dSlL">${Object.keys(SLOT).map(x=>tile('slot',x,x)).join('')}</div></div></fieldset>
+  <fieldset id="dfLoc" hidden><legend id="dLocL">איפה?</legend>
+    <div class="opts c">${Object.keys(SITES).map(x=>tile('site',x,x==='108'?'מתחם 108':esc(x))).join('')}</div>
+    <div class="opts b" id="dBl"></div></fieldset>
+  <fieldset id="dfDet" hidden><legend>פרטים נוספים <span class="hint">לא חובה</span></legend>
+    <label>מה בוצע / הערות<textarea name="note" rows="2" placeholder="למשל: 2 מיקרופונים אלחוטיים ומקרן, 60 משתתפים"></textarea></label>
+    <label>תועד ע״י<input name="by" autocomplete="name"></label>
+    <p id="dErr" class="late" role="alert"></p>
+    <div class="row"><button class="pri big" id="dGo">שמירה וסגירה ✓</button><button type="button" class="big" id="dClr">ניקוי</button></div></fieldset>`;
+  const val=n=>{const c=f.querySelector(`[name="${n}"]:checked`);return c?c.value:''};
+  const date=()=>{const d=val('day');if(d==='x')return f.date.value;if(d==='')return '';return dLocal(now()-(+d)*24*H)};
+  const show=(id,on)=>{const e=$(id);if(e.hidden&&on){e.hidden=false;if(!COMPACT||id!=='dfSub')setTimeout(()=>e.scrollIntoView({behavior:'smooth',block:'nearest'}),60)}else if(!on)e.hidden=true};
+  const sync=()=>{const k=val('topic'),T=TK[k],ev=!!T?.ev,sub=val('sub'),out=ev&&sub===OUT,dt=date(),site=val('site');
+    show('dfSub',!!k);$('dSubL').innerHTML=(ev?'איפה התקיים האירוע?':'מה סוג הטיפול?')+' '+R;
+    show('dfDate',!!sub);$('dDateW').hidden=val('day')!=='x';$('dSlotW').hidden=!ev;
+    const okDate=!!dt&&(!ev||!!val('slot'));
+    show('dfLoc',okDate&&(!ev||out));$('dLocL').innerHTML=out?`איפה במתחם? ${R}`:'איפה? <span class="hint">לא חובה</span>';
+    show('dfDet',okDate&&(!out||!!site));
+    $('dSum').innerHTML=[T&&T.n,sub,dt&&new Intl.DateTimeFormat('he-IL',{weekday:'short',day:'numeric',month:'numeric',year:'2-digit'}).format(new Date(dt+'T12:00')),ev&&val('slot'),site&&(site==='108'?'מתחם 108':site),val('bldg')].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')};
+  const reset=()=>{f.reset();['dfSub','dfDate','dfLoc','dfDet'].forEach(i=>$(i).hidden=true);$('dSubs').innerHTML=$('dBl').innerHTML='';f.by.value=me();$('dErr').textContent='';sync()};
+  f.addEventListener('change',e=>{const n=e.target.name;
+    if(n==='topic'){const k=e.target.value;$('dSubs').innerHTML=TK[k].s.map(s=>tile('sub',s,esc(s))).join('');['dfDate','dfLoc','dfDet'].forEach(i=>$(i).hidden=true);
+      f.querySelectorAll('[name=day],[name=slot],[name=site]').forEach(x=>x.checked=false);$('dBl').innerHTML=''}
+    if(n==='site'){const L=SITES[e.target.value]||[];$('dBl').innerHTML=L.map(b=>`<label class="opt"><input type="radio" name="bldg" value="${esc(b)}"${L.length===1?' checked':''}>${esc(b)}</label>`).join('')}
+    if(n==='day'&&e.target.value==='x')setTimeout(()=>f.date.focus(),50);
+    sync()});
+  f.date.addEventListener('input',sync);
+  $('dClr').onclick=reset;
+  f.onsubmit=async e=>{e.preventDefault();const b=$('dGo');if(b.disabled)return;
+    const k=val('topic'),T=TK[k],ev=!!T?.ev,sub=val('sub'),out=ev&&sub===OUT,dt=date(),site=val('site'),loc=!$('dfLoc').hidden;
+    const miss=!k?'נושא':!sub?'סוג':!dt?'תאריך':ev&&!val('slot')?'בוקר או ערב':out&&!site?'מתחם':'';
+    if(miss){$('dErr').textContent='חסר: '+miss;return}
+    if(dt>dLocal(now())){$('dErr').textContent='אי אפשר לתעד תאריך עתידי';return}
+    const by=f.by.value.trim()||me()||'מנהל',t=now(),today=dt===dLocal(t);
+    const at=new Date(`${dt}T${ev?String(SLOT[val('slot')]).padStart(2,'0')+':00':'12:00'}`).getTime(),ts=!ev&&today?t:at;
+    if(f.by.value.trim())ls('agent',by);
+    b.disabled=true;b.textContent='שומר…';
+    const num=Math.max(1000,...S.tickets.map(x=>+x.num||0))+1,id=uid();
+    const ok=await save('tickets',id,{num,doc:1,topic:k,sub,title:ev?`${T.n} · ${sub}`:sub,site:loc?site:'',bldg:loc?val('bldg'):'',location:'',eventAt:ev?at:0,slot:ev?val('slot'):'',custId:'',custName:'',channel:6,priority:1,status:3,assignee:by,desc:f.note.value.trim(),created:ts,updated:t,due:ts,closed:ts,log:[{at:t,by,sys:1,text:'תועד ונסגר (תיעוד בלבד, ללא טיפול)'}]});
+    b.disabled=false;b.textContent='שמירה וסגירה ✓';
+    if(ok){toast(`נשמר ✓ ${T.n} · ${sub} (#${num})`);reset();f.scrollIntoView({behavior:'smooth',block:'start'})}};
+  reset();
+}
+/* periods: half-years (Jan–Jun / Jul–Dec) and whole years, newest first */
+function periods(){const ys=S.tickets.map(t=>new Date(docAt(t)).getFullYear()).filter(Boolean),y1=new Date().getFullYear(),y0=Math.min(y1,...ys),L=[];
+  for(let y=y1;y>=y0;y--){const h2={v:`${y}-2`,l:`יולי–דצמבר ${y}`,a:new Date(y,6,1).getTime(),b:new Date(y+1,0,1).getTime()},h1={v:`${y}-1`,l:`ינואר–יוני ${y}`,a:new Date(y,0,1).getTime(),b:new Date(y,6,1).getTime()};
+    if(h2.a<=now())L.push(h2);L.push(h1);L.push({v:`${y}-y`,l:`כל שנת ${y}`,a:h1.a,b:h2.b})}
+  return L}
+function repData(){const P=periods(),sel=$('rPer').value,p=P.find(x=>x.v===sel)||P[0],w=$('rWhat').value;
+  const T=S.tickets.filter(t=>t.status===3&&(w==='all'||(w==='doc')===!!t.doc)).filter(t=>{const d=docAt(t);return d>=p.a&&d<p.b});
+  const rows=TOP.map(tp=>{const L=T.filter(x=>x.topic===tp.k);return {tp,L,subs:parts(L,[...new Set([...tp.s,...L.map(x=>x.sub)])],x=>x.sub)}}).filter(r=>r.L.length).sort((a,b)=>b.L.length-a.L.length);
+  return {p,w,T,rows}}
+const WHAT={all:'תיעוד + קריאות שנסגרו',doc:'תיעוד בלבד',tk:'קריאות שנסגרו בלבד'};
+function docView(){
+  const P=periods(),cur=$('rPer').value;$('rPer').innerHTML=P.map(x=>`<option value="${x.v}"${x.v===cur?' selected':''}>${x.l}</option>`).join('');
+  const {p,w,T,rows}=repData(),nd=T.filter(t=>t.doc).length,ev=T.filter(t=>TK[t.topic]?.ev).length;
+  const months=[];for(let d=new Date(p.a);d.getTime()<p.b;d.setMonth(d.getMonth()+1))months.push(new Date(d));
+  const mc=months.map(m=>{const a=m.getTime(),b=new Date(m.getFullYear(),m.getMonth()+1,1).getTime();return T.filter(t=>{const d=docAt(t);return d>=a&&d<b}).length}),mm=Math.max(1,...mc);
+  const sites=Object.keys(SITES).map(si=>({si,n:T.filter(t=>t.site===si).length})).filter(x=>x.n);
+  $('docRep').innerHTML=`<div class="rh"><h2 style="margin:0">Kesher-4U · דוח פעילות ${esc(p.l)}</h2><p class="note">${WHAT[w]} · הופק ${fmt(now())}</p></div>
+  <ul class="kpis" style="margin:0 0 16px"><li class="kpi"><b>${T.length}</b><span>סה״כ בתקופה</span></li><li class="kpi"><b>${ev}</b><span>מתוכם אירועי הגברה</span></li>${w==='all'?`<li class="kpi"><b>${nd}</b><span>תיעוד מנהל</span></li><li class="kpi"><b>${T.length-nd}</b><span>קריאות שנסגרו</span></li>`:''}</ul>
+  ${T.length?`<table><thead><tr><th>נושא / סוג</th><th class="n">כמות</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr class="grp"><td>${esc(r.tp.n)}${r.tp.sz?` <small>(${esc(r.tp.sz)})</small>`:''}</td><td class="n">${r.L.length}</td></tr>`+r.subs.map(x=>`<tr class="sub"><td>${esc(x.s)}</td><td class="n">${x.n}</td></tr>`).join('')).join('')}
+  <tr class="tot"><td>סה״כ</td><td class="n">${T.length}</td></tr></tbody></table>
+  <table><thead><tr><th>חודש</th><th class="n">כמות</th><th aria-hidden="true"></th></tr></thead><tbody>${months.map((m,i)=>`<tr><td>${new Intl.DateTimeFormat('he-IL',{month:'long',year:'numeric'}).format(m)}</td><td class="n">${mc[i]}</td><td style="width:45%;--tc:var(--ink)"><span class="meter" aria-hidden="true" style="display:block;margin:0"><i style="width:${mc[i]/mm*100}%"></i></span></td></tr>`).join('')}</tbody></table>
+  ${sites.length?`<table><thead><tr><th>מתחם</th><th class="n">כמות</th></tr></thead><tbody>${sites.map(x=>`<tr><td>${x.si==='108'?'מתחם 108':'מתחם '+esc(x.si)}</td><td class="n">${x.n}</td></tr>`).join('')}</tbody></table>`:''}`
+  :'<div class="empty">אין רשומות בתקופה הזו</div>'}`;
+  const D=S.tickets.filter(t=>t.doc).sort((a,b)=>b.updated-a.updated).slice(0,15);
+  $('docList').innerHTML=D.length?`<div class="scroll"><table class="stack"><thead><tr><th>מס׳</th><th>מה</th><th>מתי</th><th>איפה</th><th>תועד ע״י</th></tr></thead><tbody>${D.map(t=>`<tr><td class="num">#${esc(t.num)}</td><td><button data-t="${esc(t.id)}">${esc(tp(t).n)} · ${esc(t.sub)}</button></td><td class="num">${new Intl.DateTimeFormat('he-IL',{weekday:'short',day:'numeric',month:'numeric',year:'2-digit'}).format(docAt(t))}${t.slot?' · '+esc(t.slot):''}</td><td>${esc(where(t))||'—'}</td><td>${esc(t.assignee)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">עדיין אין תיעודים. בחרו נושא למעלה כדי להתחיל.</div>';
+}
+$('rPrint').onclick=()=>{docView();const h=document.documentElement;h.classList.add('prep');const off=()=>{h.classList.remove('prep');removeEventListener('afterprint',off)};addEventListener('afterprint',off);setTimeout(()=>{print();setTimeout(off,1500)},50)};
+$('rXls').onclick=async()=>{try{const X=await loadXLSX(),{p,w,T,rows}=repData();
+  const a=[[`Kesher-4U · דוח פעילות ${p.l}`],[WHAT[w]],[],['נושא','סוג','כמות']];rows.forEach(r=>{a.push([r.tp.n,'',r.L.length]);r.subs.forEach(x=>a.push(['',x.s,x.n]))});a.push(['סה״כ','',T.length]);
+  const b=[['מס׳','נושא','סוג','תאריך','בוקר/ערב','מתחם','מבנה','סוג רשומה','תועד/טופל ע״י','הערות']].concat(T.sort((x,y)=>docAt(x)-docAt(y)).map(t=>[t.num,tp(t).n,t.sub,new Date(docAt(t)).toLocaleDateString('he-IL'),t.slot,t.site,t.bldg,t.doc?'תיעוד':'קריאה',t.assignee,t.desc]));
+  const wb=X.utils.book_new();wb.Workbook={Views:[{RTL:true}]};const s1=X.utils.aoa_to_sheet(a);s1['!cols']=[{wch:22},{wch:26},{wch:8}];const s2=X.utils.aoa_to_sheet(b);s2['!cols']=[{wch:7},{wch:18},{wch:22},{wch:11},{wch:9},{wch:8},{wch:14},{wch:9},{wch:14},{wch:40}];
+  X.utils.book_append_sheet(wb,s1,'סיכום');X.utils.book_append_sheet(wb,s2,'פירוט');X.writeFile(wb,`kesher-4u-report-${p.v}.xlsx`);toast('הדוח ירד כקובץ אקסל')}catch(e){toast(e.message)}};
+if(!PUB)docForm();
 const fillSub=()=>{const k=$('tTp').value;$('tSb').innerHTML='<option value="">כל תתי־הנושא</option>'+(TK[k]?.s||[]).map(s=>`<option>${esc(s)}</option>`).join('');$('tSb').disabled=!k};
 $('tTp').addEventListener('change',fillSub);fillSub();
 $('tSite').innerHTML+=Object.keys(SITES).map(x=>`<option value="${esc(x)}">${x==='108'?'מתחם 108':esc(x)}</option>`).join('');
 document.documentElement.style.setProperty('--stripe','linear-gradient(90deg,'+TOP.map((t,i)=>`${t.c} ${(i/TOP.length*100).toFixed(2)}% ${((i+1)/TOP.length*100).toFixed(2)}%`).join(',')+')');
-['bq','bAs','bTp','tq','tTp','tSb','tSt','tSite','tSort','cq','sPer','mq'].forEach(i=>$(i).addEventListener('input',render));
-const V=['report','board','tickets','stats','people','members'];
+['bq','bAs','bTp','tq','tTp','tSb','tSt','tSite','tSort','cq','sPer','mq','rPer','rWhat'].forEach(i=>$(i).addEventListener('input',render));
+const V=['report','board','tickets','stats','people','members','doc'];
 function route(){view=!PUB&&V.includes(location.hash.slice(1))?location.hash.slice(1):'report';
   for(const v of V){$('v-'+v).hidden=v!==view;v===view?$('n-'+v).setAttribute('aria-current','page'):$('n-'+v).removeAttribute('aria-current')}render()}
 addEventListener('hashchange',()=>{route();$('main').focus()});route();
