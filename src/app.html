@@ -55,6 +55,7 @@ html.splash .splashv.out img{opacity:0;transform:scale(1.55);transition:opacity 
 .loginpage h2{text-align:center;font-size:1.6rem;margin:0 0 4px}
 .loginpage .sub{text-align:center;color:var(--mut);margin:0 0 18px;font-size:.95rem}
 .loginpage .card{background:#fff;border:3px solid #10202a;box-shadow:0 8px 0 #10202a;border-radius:22px;padding:20px 18px 16px}
+.loginpage .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 6px}.loginpage .pad button{min-height:60px;font-size:1.5rem;font-weight:700;justify-content:center}
 .loginpage .foot2{text-align:center;color:var(--mut);font-size:.9rem;margin:16px 0 0}
 @media(max-height:640px){.loginpage .bigcoin{width:min(40vw,150px)}}
 .tools{display:flex;gap:10px;align-items:center;margin-inline-start:auto;flex-wrap:wrap}.tools button{margin-bottom:5px}
@@ -360,6 +361,9 @@ sp.addEventListener('click',finish);setTimeout(function(){if(!shown)finish()},25
       <button id="tplM">⬇ קובץ דוגמה</button>
     </div>
     <div id="mTable"></div>
+    <h2 style="margin-top:30px">כניסת נציגות חמ"ל</h2>
+    <p class="note">הנציגות נכנסות בדף הדיווח עם הכפתור "כניסת נציגת חמ"ל": קוד משותף של 4 ספרות, ואז לחיצה על השם. הן פותחות קריאות בטופס מקוצר, ושם הנציגה נרשם בכל קריאה. כניסה תקפה 14 שעות. החלפת הקוד מנתקת מיד את כל מי שמחובר.</p>
+    <div id="shiftBox"><p class="note">טוען…</p></div>
   </section>
   <section id="v-doc" hidden aria-labelledby="doh">
     <h2 id="doh">תיעוד אירועים</h2>
@@ -394,7 +398,7 @@ const I={
  evl:'<rect x="5" y="2" width="14" height="20" rx="2.5"/><circle cx="12" cy="15" r="3.6"/><circle cx="12" cy="7" r="1.7"/>'};
 const TK=Object.fromEntries(TOP.map(t=>[t.k,t]));
 const ST=['חדשה','בטיפול','ממתינה למדווח','סגורה'],PR=['נמוכה','רגילה','גבוהה','דחופה'],SLA_H=[168,72,24,4];
-const CH=['טלפון','מכשיר קשר','מייל','וואטסאפ','פנייה אישית','דיווח עצמי באתר','תיעוד מנהל'];
+const CH=['טלפון','מכשיר קשר','מייל','וואטסאפ','פנייה אישית','דיווח עצמי באתר','תיעוד מנהל','חמ"ל'];
 const PUB=window.K4U_MODE==='public';
 const S={tickets:[],customers:[],members:[]};
 let view='report',openId=null,lastFocus=null;
@@ -457,7 +461,45 @@ async function pull(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!first)pull()});
 let MEM=null;try{MEM=JSON.parse(ls('k4u_mem')||'null')}catch(e){}
-function showWho(){const w=$('who');if(!PUB||!MEM){w.hidden=true;return}$('whoName').textContent='שלום, '+MEM.first;w.hidden=false}
+function showWho(){const w=$('who');if(!PUB||!MEM){w.hidden=true;return}$('whoName').textContent=MEM.shift?'במשמרת: '+MEM.first:'שלום, '+MEM.first;$('logoutBtn').textContent=MEM.shift?'החלפת משמרת':'יציאה';w.hidden=false}
+const SHIFT=()=>PUB&&!!MEM&&!!MEM.shift;
+const shiftAlive=()=>{const t=mtok().split('.');return t[0]==='S'&&+t[1]>now()};
+/* ---- ops-room (חמ"ל) login: one shared 4-digit code, then tap your name ---- */
+function shiftLogin(why){
+  ['mLogin','sLogin'].forEach(i=>$(i)?.remove());
+  const d=document.createElement('div');d.id='sLogin';d.className='loginpage';
+  d.innerHTML=`<form role="dialog" aria-modal="true" aria-labelledby="slT" novalidate>
+    <img class="bigcoin" src="${BIG_LOGO}" alt="Kesher 4U" style="width:min(44vw,170px)">
+    <h2 id="slT">כניסת נציגת חמ"ל</h2>
+    <p class="sub">הקלידו את קוד החמ"ל (4 ספרות)</p>
+    <div class="card">
+    <input id="slC" type="password" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" aria-label="קוד חמ״ל" style="letter-spacing:.7em;font-size:2rem;text-align:center;min-height:64px">
+    <div class="pad" role="group" aria-label="מקלדת ספרות">${['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type="button" data-k="${k}"${k==='✓'?' class="pri"':''} aria-label="${k==='⌫'?'מחיקה':k==='✓'?'כניסה':k}">${k}</button>`).join('')}</div>
+    <p class="late" id="slE" role="alert">${why==='expired'?'המשמרת הסתיימה. הקלידו את הקוד מחדש':''}</p></div>
+    <button type="button" class="foot2" id="slBack" style="border:0;background:none;box-shadow:none;text-decoration:underline;margin:14px auto 0;display:block">כניסה כמדווח רגיל ←</button></form>`;
+  document.body.append(d);const c=$('slC');c.focus();
+  const go=async()=>{const v=c.value;if(!/^\d{4}$/.test(v)){$('slE').textContent='יש להקליד 4 ספרות';return}
+    $('slE').textContent='בודק…';
+    try{const r=await call('apiShiftLogin',v);
+      if(r.ok){ls('k4u_shph',r.phone||'');return pickName(r.token,r.names||[])}
+      $('slE').textContent=r.reason==='off'?'כניסת חמ"ל עוד לא הופעלה. המנהל צריך להגדיר קוד בדף הצוות (לשונית מורשים)':r.reason==='locked'?'יותר מדי ניסיונות שגויים. נסו שוב בעוד 15 דקות':'הקוד שגוי'}
+    catch(err){$('slE').textContent=/unknown function/i.test(String(err&&err.message))?'השרת עוד לא עודכן. יש לבצע פריסה חדשה ב־Apps Script.':'אין חיבור לשרת — נסו שוב'}
+    c.value='';c.focus()};
+  c.addEventListener('input',()=>{c.value=c.value.replace(/\D/g,'').slice(0,4);if(c.value.length===4)go()});
+  d.querySelector('.pad').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;if(k==='⌫')c.value=c.value.slice(0,-1);else if(k==='✓')go();else if(c.value.length<4){c.value+=k;if(c.value.length===4)go()}};
+  d.querySelector('form').onsubmit=e=>{e.preventDefault();go()};
+  $('slBack').onclick=()=>{d.remove();memberLogin()};
+}
+function pickName(token,names){
+  const d=$('sLogin'),f=d.querySelector('form'),last=ls('k4u_agent')||'';
+  const enter=n=>{n=String(n||'').trim();if(!n)return;ls('k4u_mt',token);ls('k4u_agent',n);MEM={first:n,last:'',shift:1};ls('k4u_mem',JSON.stringify(MEM));d.remove();showWho();toast(`משמרת טובה, ${n}!`)};
+  f.innerHTML=`<img class="bigcoin" src="${BIG_LOGO}" alt="" style="width:min(30vw,110px)"><h2 id="slT" tabindex="-1">מי במשמרת?</h2><p class="sub">לחצו על השם שלכן</p>
+    <div class="card">${names.length?`<div class="opts s" style="grid-template-columns:1fr 1fr">${names.map(n=>`<button type="button" class="opt" data-n="${esc(n)}" style="justify-content:center;font-weight:700${n===last?';border-color:var(--ink)':''}">${esc(n)}</button>`).join('')}</div>`
+    :`<label>השם שלך<input id="slN" autocomplete="name" value="${esc(last)}"></label><button class="pri big" style="width:100%">כניסה</button>`}</div>`;
+  $('slT').focus();
+  f.onclick=e=>{const b=e.target.closest('[data-n]');if(b)enter(b.dataset.n)};
+  f.onsubmit=e=>{e.preventDefault();enter($('slN')?.value)};
+}
 function memberLogin(why){
   if($('mLogin'))return;
   const d=document.createElement('div');d.id='mLogin';d.className='loginpage';
@@ -473,8 +515,10 @@ function memberLogin(why){
     <p class="late" id="mlE" role="alert">${why==='expired'?'פג תוקף הכניסה, יש להזדהות מחדש':''}</p>
     <button class="pri big" style="width:100%">כניסה</button></div>
     <p class="foot2">לא ברשימה? פנו לממונה בכיר יותר אצלכם ביחידה.</p>
+    <button type="button" id="mlShift" class="big" style="margin:16px auto 0;display:flex;align-items:center;gap:8px">🎧 כניסת נציגת חמ"ל</button>
     <button type="button" id="mlInst" hidden style="margin:14px auto 0;display:flex;align-items:center;gap:8px"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg><span>הוספה למסך הבית</span></button></form>`;
   document.body.append(d);$('mlF').focus();
+  $('mlShift').onclick=()=>shiftLogin();
   $('mlInst').onclick=()=>installSheet(true);if(typeof refreshInstallUI==='function')refreshInstallUI();
   $('mlD').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
   d.querySelector('form').onsubmit=async e=>{e.preventDefault();
@@ -651,6 +695,7 @@ function render(){
   const as=[...new Set(S.tickets.map(t=>t.assignee).filter(Boolean))].sort(),a=$('bAs').value;
   $('bAs').innerHTML='<option value="">כל הנציגים</option>'+as.map(x=>`<option${x===a?' selected':''}>${esc(x)}</option>`).join('');
   ({report:tiles,board,tickets:table,stats,people,members,doc:docView})[view]();
+  if(view==='members'&&!SHC)shiftAdmin();
   if(openId&&openId.startsWith('t:')&&$('drawer').classList.contains('on')&&!$('drawer').contains(document.activeElement))ticket(openId.slice(2),1);
 }
 
@@ -663,14 +708,16 @@ const opts=(a,v)=>a.map((x,i)=>`<option value="${i}"${i==v?' selected':''}>${x}<
 const COMPACT=matchMedia('(max-width: 700px)').matches;
 const pickSel=(name,list,ph,sel,lab)=>`<select name="${name}"${lab?` aria-label="${lab}"`:''}><option value="">${ph}</option>${list.map(x=>{const v=Array.isArray(x)?x[0]:x,t=Array.isArray(x)?x[1]:x;return `<option value="${esc(v)}"${v===sel?' selected':''}>${esc(t)}</option>`}).join('')}</select>`;
 const subRadios=k=>!TK[k]?'':COMPACT?pickSel('sub',TK[k].s,TK[k].ev?'בחרו מקום…':'בחרו סוג תקלה…','',TK[k].ev?'מקום האירוע':'סוג התקלה'):TK[k].s.map(s=>`<label class="opt"><input type="radio" name="sub" value="${esc(s)}">${esc(s)}</label>`).join('');
-function done(num,T,sub){
-  openD(`<div class="dh"><h2 id="dTitle" tabindex="-1">הדיווח התקבל ✓</h2><button data-x>סגירה ✕</button></div>
+function done(num,T,sub,cl){
+  openD(`<div class="dh"><h2 id="dTitle" tabindex="-1">${cl?'הקריאה נפתחה ונסגרה ✓':'הדיווח התקבל ✓'}</h2><button data-x>סגירה ✕</button></div>
   <div class="done" role="status"><p style="margin:0;font-size:1.1rem">מספר הקריאה שלך</p><div class="big-num num">#${esc(num)}</div>
-  <p style="margin:0 0 6px"><b>${esc(T.n)}</b> · ${esc(sub)}</p><p class="note" style="margin:0">הצוות קיבל את הקריאה ויחזור אליך בטלפון שמסרת. כדאי לשמור את מספר הקריאה.</p></div>
-  <div class="row" style="justify-content:center"><button class="pri big" data-x>חזרה לדף הראשי</button></div>`,1);
+  <p style="margin:0 0 6px"><b>${esc(T.n)}</b> · ${esc(sub)}</p><p class="note" style="margin:0">${cl?'הקריאה נרשמה כסגורה (טופלה במקום).':SHIFT()?'הקריאה הועברה לצוות המטפל.':'הצוות קיבל את הקריאה ויחזור אליך בטלפון שמסרת. כדאי לשמור את מספר הקריאה.'}</p></div>
+  <div class="row" style="justify-content:center"><button class="pri big" data-x>${SHIFT()?'לקריאה הבאה':'חזרה לדף הראשי'}</button></div>`,1);
 }
 function newTicket(k){
   if(PUB&&!mtok())return memberLogin();
+  if(SHIFT()&&!shiftAlive())return shiftLogin('expired');
+  const SH=SHIFT();
   openId=null;
   const td=new Date();td.setMinutes(td.getMinutes()-td.getTimezoneOffset());const minD=td.toISOString().slice(0,10);
   const R='<span class="rq" aria-hidden="true">*</span>';
@@ -687,17 +734,20 @@ function newTicket(k){
     <label><span id="locT">פירוט מיקום</span> <span id="locR" hidden>${R}</span><span class="hint" id="locH">קומה, חדר או נקודת ציון</span><input name="location" autocomplete="off"></label>
   </fieldset>
   <fieldset id="fsDet" hidden><legend>פרטי הקריאה</legend>
-    <label>תיאור קצר <span class="hint">אם תשאירו ריק, ייכתב סוג התקלה</span><input name="title" maxlength="120"></label>
-    <label>פירוט<textarea name="desc" id="fDesc"></textarea></label>
+    ${SH?'':`<label>תיאור קצר <span class="hint">אם תשאירו ריק, ייכתב סוג התקלה</span><input name="title" maxlength="120"></label>`}
+    <label>פירוט${SH?' <span class="hint">לא חובה</span>':''}<textarea name="desc" id="fDesc"></textarea></label>
     ${COMPACT?`<label>דחיפות<select name="priority">${PR.map((p,i)=>`<option value="${i}"${i===1?' selected':''}>${p}</option>`).join('')}</select></label>`:`<div><span class="lbl" id="uL">דחיפות</span><div class="opts u" role="radiogroup" aria-labelledby="uL">${PR.map((p,i)=>`<label class="opt"><input type="radio" name="priority" value="${i}"${i===1?' checked':''}>${p}</label>`).join('')}</div></div>`}
   </fieldset>
-  <fieldset id="fsRep" hidden><legend>מי מדווח?</legend>
-  <div class="grid2">${PUB?`<div><span class="lbl">מדווח</span><b style="display:flex;align-items:center;min-height:52px;font-size:1.1rem">${esc(MEM?(MEM.first+' '+MEM.last):'')}</b><input type="hidden" name="rName" value="${esc(MEM?(MEM.first+' '+MEM.last):'')}"></div>`:`<label>שם המדווח ${R}<input name="rName" list="ppl" autocomplete="name"></label>`}<label>טלפון לחזרה ${R}<input name="rPhone" type="tel" inputmode="tel" autocomplete="tel"></label>
+  ${SH?`<fieldset id="fsRep" hidden><legend>פרטים לחזרה</legend>
+  <div class="grid2"><label>שם הפונה <span class="hint">לא חובה</span><input name="rName" autocomplete="off"></label><label>טלפון לחזרה <span class="hint">הטלפון של החמ"ל. אפשר לשנות</span><input name="rPhone" type="tel" inputmode="tel" dir="ltr" maxlength="12" placeholder="050-1234567" autocomplete="off" value="${esc(ls('k4u_shph')||'')}"></label></div>
+  <p class="note" style="margin:0">נפתחת ע״י <b>${esc(MEM.first)}</b> · חמ"ל</p></fieldset>`:`<fieldset id="fsRep" hidden><legend>מי מדווח?</legend>
+  <div class="grid2">${PUB?`<div><span class="lbl">מדווח</span><b style="display:flex;align-items:center;min-height:52px;font-size:1.1rem">${esc(MEM?(MEM.first+' '+MEM.last):'')}</b><input type="hidden" name="rName" value="${esc(MEM?(MEM.first+' '+MEM.last):'')}"></div>`:`<label>שם המדווח <span class="hint">ריק = על שמך</span><input name="rName" list="ppl" autocomplete="name"></label>`}<label>טלפון לחזרה ${PUB?R:'<span class="hint">לא חובה</span>'}<input name="rPhone" type="tel" inputmode="tel" autocomplete="tel"></label>
   <label>שייכות<input name="rUnit" autocomplete="organization"></label>${PUB?'':`<label>התקבל דרך<select name="channel">${opts(CH,0)}</select></label>`}</div>
   ${PUB?'':`<label>נציג מטפל<input name="assignee" value="${esc(me())}"></label>
-  <datalist id="ppl">${S.customers.map(c=>`<option value="${esc(c.name)}">${esc(c.phone)}</option>`).join('')}</datalist>`}</fieldset>
+  <datalist id="ppl">${S.customers.map(c=>`<option value="${esc(c.name)}">${esc(c.phone)}</option>`).join('')}</datalist>`}</fieldset>`}
   <p id="fErr" class="late" role="alert"></p>
-  <div class="row"><button class="pri big">שליחת הדיווח</button><button type="button" class="big" data-x>ביטול</button></div></form>`,1);
+  <div class="row"><button class="pri big">${PUB&&!SH?'שליחת הדיווח':'פתיחת קריאה'}</button>${!PUB?'<button type="button" class="big" id="fClose" style="border-color:#1d7a46;color:#1d7a46">✓ פתיחה וסגירה מיידית</button>':''}<button type="button" class="big" data-x>ביטול</button></div>
+  ${!PUB?'<p class="note" style="margin:6px 0 0">"פתיחה וסגירה מיידית": לתקלה שנפתרה כבר בשיחה או במקום. הקריאה נרשמת וגם נסגרת באותו רגע.</p>':''}</form>`,1);
   const f=$('fT');
   const val=n=>{const e=f.querySelectorAll(`[name="${n}"]`);if(!e.length)return '';if(e[0].type==='radio'){const c=f.querySelector(`[name="${n}"]:checked`);return c?c.value:''}return e[0].value.trim()};
   const bldgs=si=>{const L=SITES[si]||[];
@@ -716,7 +766,8 @@ function newTicket(k){
     if(n==='topic'||n==='sub'||n==='site')sync()});
   $('bFind').addEventListener('input',e=>{const q=e.target.value.trim();$('bldgs').querySelectorAll('.opt').forEach(o=>o.hidden=!!q&&!o.textContent.includes(q))});
   if(!PUB)f.rName.addEventListener('change',()=>{const c=S.customers.find(c=>c.name===f.rName.value.trim());if(c){f.rPhone.value||=c.phone||'';f.rUnit.value||=c.company||''}});
-  if(PUB){try{const m=JSON.parse(ls('rep')||'{}'),prev=m.p||MEM?.phone||'';f.rUnit.value=m.u||MEM?.unit||'';
+  if(SH)f.rPhone.addEventListener('input',e=>{const el=e.target,dg=el.value.replace(/\D/g,'').slice(0,10);el.value=/^0[57]/.test(dg)&&dg.length>3?dg.slice(0,3)+'-'+dg.slice(3):/^0[2-46-9]/.test(dg)&&dg.length>2?dg.slice(0,2)+'-'+dg.slice(2):dg});
+  if(PUB&&!SH){try{const m=JSON.parse(ls('rep')||'{}'),prev=m.p||MEM?.phone||'';f.rUnit.value=m.u||MEM?.unit||'';
     // the phone is never filled in by itself: the reporter types it, or taps to reuse a previous number
     f.rPhone.required=true;f.rPhone.placeholder='050-1234567';f.rPhone.dir='ltr';f.rPhone.maxLength=12;
     // live format: 05X-XXXXXXX
@@ -725,43 +776,48 @@ function newTicket(k){
     if(prev){lb.insertAdjacentHTML('afterend',`<button type="button" class="btn" id="usePrev" style="min-height:44px;margin:-4px 0 12px;font-size:.95rem">השתמש במספר הקודם: <b dir="ltr">${esc(prev)}</b></button>`);
       $('usePrev').onclick=()=>{f.rPhone.value=prev;$('usePrev').remove();f.rPhone.focus()}}}catch(e){}}
   if(k){$('subs').innerHTML=subRadios(k);sync()}
-  f.onsubmit=async e=>{e.preventDefault();
+  if($('fClose'))$('fClose').onclick=()=>{f.dataset.cn='1';f.requestSubmit()};
+  f.onsubmit=async e=>{e.preventDefault();const CN=f.dataset.cn==='1';f.dataset.cn='';
     const k=val('topic'),T=TK[k],ev=!!T?.ev,sub=val('sub'),out=ev&&sub===OUT,loc=!$('fsLoc').hidden;
     const need=[['topic','נושא'],['sub',ev?'מקום האירוע':'סוג התקלה']];
     if(ev)need.push(['evDate','תאריך האירוע'],['slot','חלק היום (בוקר או ערב)']);
     if(loc){need.push(['site','מתחם']);if(!ev)need.push(['bldg','מבנה']);if(out)need.push(['location','תיאור המקום'])}
-    need.push(['rName','שם המדווח'],['rPhone','טלפון לחזרה']);
+    if(PUB&&!SH)need.push(['rName','שם המדווח'],['rPhone','טלפון לחזרה']);
     f.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));
     let bad=need.find(([n])=>!val(n)),msg=bad&&'חסר: '+bad[1];
-    if(!bad&&ev&&val('evDate')<minD){bad=['evDate'];msg='תאריך האירוע כבר עבר'}
+    if(!bad&&ev&&!CN&&val('evDate')<minD){bad=['evDate'];msg='תאריך האירוע כבר עבר'}
     if(bad){$('fErr').textContent=msg;const el=f.querySelector(`[name="${bad[0]}"]`);if(el){el.setAttribute('aria-invalid','true');el.focus();el.scrollIntoView({block:'center'})}return}
     $('fErr').textContent='';
     const d=Object.fromEntries(['rName','rPhone','rUnit','channel','assignee','title','desc','location','evDate','slot','site','bldg','priority'].map(n=>[n,val(n)]));
     if(PUB){
-      if(!validPhone(d.rPhone)){$('fErr').textContent='יש להזין מספר טלפון תקין לחזרה. בלעדיו לא ניתן לתאם הגעה';f.rPhone.setAttribute('aria-invalid','true');f.rPhone.focus();f.rPhone.scrollIntoView({block:'center'});return}
-      const btn=f.querySelector('button.pri');btn.disabled=true;btn.textContent='שולח…';
+      if(SH?d.rPhone&&!validPhone(d.rPhone):!validPhone(d.rPhone)){$('fErr').textContent=SH?'מספר הטלפון של הפונה לא תקין. אפשר גם להשאיר ריק':'יש להזין מספר טלפון תקין לחזרה. בלעדיו לא ניתן לתאם הגעה';f.rPhone.setAttribute('aria-invalid','true');f.rPhone.focus();f.rPhone.scrollIntoView({block:'center'});return}
+      const btn=f.querySelector('button.pri'),BL=btn.textContent;if(btn.disabled)return;btn.disabled=true;if($('fClose'))$('fClose').disabled=true;btn.textContent='שולח…';
+      const relock=()=>{btn.disabled=false;btn.textContent=BL;if($('fClose'))$('fClose').disabled=false};
       try{
-        if(!mtok()){btn.disabled=false;btn.textContent='שליחת הדיווח';memberLogin();return}
-        const r=await call('apiReport',{topic:k,sub,title:d.title,desc:d.desc,priority:+d.priority,site:loc?d.site:'',bldg:loc?d.bldg:'',location:loc?d.location:'',evDate:ev?d.evDate:'',slot:ev?d.slot:'',rName:d.rName,rPhone:d.rPhone,rUnit:d.rUnit});
-        if(r&&r.auth===false){btn.disabled=false;btn.textContent='שליחת הדיווח';ls('k4u_mt','');MEM=null;memberLogin('expired');return}
-        ls('rep',JSON.stringify({p:d.rPhone,u:d.rUnit}));
-        done(r.num,T,sub);
-      }catch(e){btn.disabled=false;btn.textContent='שליחת הדיווח';const m=String(e&&e.message||'');
+        if(!mtok()){relock();memberLogin();return}
+        const r=await call('apiReport',{topic:k,sub,title:d.title,desc:d.desc,priority:+d.priority,site:loc?d.site:'',bldg:loc?d.bldg:'',location:loc?d.location:'',evDate:ev?d.evDate:'',slot:ev?d.slot:'',rName:d.rName,rPhone:d.rPhone,rUnit:d.rUnit,agent:SH?MEM.first:undefined});
+        if(r&&r.auth===false){relock();ls('k4u_mt','');MEM=null;SH?shiftLogin('expired'):memberLogin('expired');return}
+        if(!SH)ls('rep',JSON.stringify({p:d.rPhone,u:d.rUnit}));
+        done(r.num,T,sub,r.closed);
+      }catch(e){relock();const m=String(e&&e.message||'');
         $('fErr').textContent=/unknown function/i.test(m)?'השרת עוד לא עודכן לגרסה החדשה. יש לבצע פריסה חדשה ב־Apps Script.'
           :/[\u0590-\u05FF]/.test(m)?'לא נשלח: '+m
           :/Failed to fetch|NetworkError|Load failed/i.test(m)?'אין חיבור לשרת — בדקו את האינטרנט ונסו שוב'
           :'השליחה נכשלה ('+m.slice(0,80)+') — נסו שוב'}
       return;
     }
-    const sb=f.querySelector('button.pri');if(sb.disabled)return;sb.disabled=true;sb.textContent='שומר…';const unlock=()=>{sb.disabled=false;sb.textContent='שליחת הדיווח'};
-    const dig=s=>s.replace(/\D/g,'');let c=S.customers.find(c=>dig(c.phone||'')===dig(d.rPhone)&&dig(d.rPhone))||S.customers.find(c=>c.name===d.rName);
-    const cid=c?.id||uid();
-    if(!c||c.name!==d.rName||(d.rUnit&&c.company!==d.rUnit))if(!await save('customers',cid,{...(c||{created:now(),email:'',notes:''}),name:d.rName,phone:d.rPhone,company:d.rUnit||c?.company||''}))return unlock();
+    const sb=f.querySelector('button.pri');if(sb.disabled)return;sb.disabled=true;$('fClose').disabled=true;sb.textContent='שומר…';const unlock=()=>{sb.disabled=false;$('fClose').disabled=false;sb.textContent='פתיחת קריאה'};
+    // מנהל: שם וטלפון לא חובה. בלי שם — הקריאה על שם המנהל, בלי כרטיס מדווח
+    const self=!d.rName&&!d.rPhone;if(!d.rName)d.rName=d.assignee||me()||'מנהל';
+    const dig=s=>s.replace(/\D/g,'');let c=self?null:S.customers.find(c=>dig(c.phone||'')===dig(d.rPhone)&&dig(d.rPhone))||S.customers.find(c=>c.name===d.rName);
+    const cid=self?'':c?.id||uid();
+    if(!self&&(!c||c.name!==d.rName||(d.rUnit&&c.company!==d.rUnit)))if(!await save('customers',cid,{...(c||{created:now(),email:'',notes:''}),name:d.rName,phone:d.rPhone||c?.phone||'',company:d.rUnit||c?.company||''}))return unlock();
     const p=+d.priority,t=now(),num=Math.max(1000,...S.tickets.map(x=>+x.num||0))+1,id=uid();
     const eventAt=ev?new Date(`${d.evDate}T${String(SLOT[d.slot]).padStart(2,'0')}:00`).getTime():0;
     if(d.assignee)ls('agent',d.assignee);
-    const ok=await save('tickets',id,{num,topic:k,sub,title:d.title||(ev?`${T.n} · ${sub}`:sub),site:loc?d.site:'',bldg:loc?d.bldg:'',location:loc?d.location:'',eventAt,slot:ev?d.slot:'',custId:cid,custName:d.rName,channel:+d.channel,priority:p,status:0,assignee:d.assignee,desc:d.desc,created:t,updated:t,due:ev?eventAt:t+SLA_H[p]*H,closed:0,log:[{at:t,by:d.assignee||d.rName,sys:1,text:'הקריאה נפתחה'}]});
-    if(ok){toast(`קריאה #${num} נפתחה בהצלחה`);ticket(id)}else unlock();
+    const ok=await save('tickets',id,{num,topic:k,sub,title:d.title||(ev?`${T.n} · ${sub}`:sub),site:loc?d.site:'',bldg:loc?d.bldg:'',location:loc?d.location:'',eventAt,slot:ev?d.slot:'',custId:cid,custName:d.rName,channel:+d.channel,priority:p,status:CN?3:0,assignee:d.assignee,desc:d.desc,created:t,updated:t,due:ev?eventAt:t+SLA_H[p]*H,closed:CN?t:0,log:[{at:t,by:d.assignee||d.rName,sys:1,text:'הקריאה נפתחה'}].concat(CN?[{at:t,by:d.assignee||d.rName,sys:1,text:'נסגרה מיד עם הפתיחה (טופל במקום)'}]:[])});
+    if(!ok)return unlock();
+    if(CN){closeD();toast(`קריאה #${num} נפתחה ונסגרה ✓`)}else{toast(`קריאה #${num} נפתחה בהצלחה`);ticket(id)}
   };
 }
 
@@ -982,6 +1038,37 @@ $('rXls').onclick=async()=>{try{const X=await loadXLSX(),{p,w,T,rows}=repData();
   const wb=X.utils.book_new();wb.Workbook={Views:[{RTL:true}]};const s1=X.utils.aoa_to_sheet(a);s1['!cols']=[{wch:22},{wch:26},{wch:8}];const s2=X.utils.aoa_to_sheet(b);s2['!cols']=[{wch:7},{wch:18},{wch:22},{wch:11},{wch:9},{wch:8},{wch:14},{wch:9},{wch:14},{wch:40}];
   X.utils.book_append_sheet(wb,s1,'סיכום');X.utils.book_append_sheet(wb,s2,'פירוט');X.writeFile(wb,`kesher-4u-report-${p.v}.xlsx`);toast('הדוח ירד כקובץ אקסל')}catch(e){toast(e.message)}};
 if(!PUB)docForm();
+/* ---- manager: ops-room code + names ---- */
+let SHC=null;
+async function shiftAdmin(force){
+  const box=$('shiftBox');if(!box)return;
+  if(!SHC||force){try{const r=await call('apiShiftGet');if(r&&r.auth===false)return;SHC=r}catch(e){box.innerHTML=`<p class="late">${/unknown function/i.test(String(e.message))?'השרת עוד לא עודכן. יש להדביק את Code.gs ולבצע פריסה בגרסה חדשה.':'לא ניתן לטעון את ההגדרות'}</p>`;return}}
+  const N=SHC.names||[];
+  box.innerHTML=`<div class="dform" style="margin-bottom:0">
+    <p style="margin:0 0 10px"><b>מצב:</b> ${SHC.hasCode?'<span class="pill">פעיל</span>':'<span class="pill no">לא הוגדר קוד</span>'}</p>
+    <form id="shC" class="bar" novalidate><label>${SHC.hasCode?'קוד חדש':'קוד כניסה'} (4 ספרות)<input id="shCode" inputmode="numeric" maxlength="4" dir="ltr" autocomplete="off" style="letter-spacing:.4em;text-align:center"></label><button class="pri">שמירת הקוד</button>${SHC.hasCode?'<button type="button" id="shOff">ביטול כניסת חמ"ל</button>':''}</form>
+    <span class="lbl" style="margin-top:8px">נציגות (${N.length})</span>
+    <div class="dsum">${N.map((n,i)=>`<span>${esc(n)} <button type="button" data-shx="${i}" aria-label="הסרת ${esc(n)}" style="min-height:28px;padding:0 8px;margin-inline-start:4px;border-width:1px;box-shadow:none">✕</button></span>`).join('')||'<span class="note" style="background:none;border:0">עדיין אין שמות</span>'}</div>
+    <form id="shN" class="bar" novalidate><label class="q">הוספת נציגה<input id="shName" maxlength="40" placeholder="שם פרטי, או שם ושם משפחה"></label><button>+ הוספה</button></form>
+    <form id="shP" class="bar" novalidate style="margin-top:14px"><label>טלפון קבוע של החמ"ל <span class="hint">ימולא אוטומטית בכל קריאה</span><input id="shPh" type="tel" dir="ltr" maxlength="12" placeholder="05X-XXXXXXX" value="${esc(SHC.phone||'')}"></label><button>שמירה</button></form>
+    <h3 style="margin:18px 0 6px">התראת וואטסאפ אליך על כל קריאה מהחמ"ל ${SHC.hasKey&&SHC.notifyPhone?'<span class="pill">פעילה</span>':'<span class="pill no">כבויה</span>'}</h3>
+    <details${SHC.hasKey?'':' open'}><summary style="cursor:pointer;font-weight:700">איך מפעילים (פעם אחת, חינם)</summary><ol style="margin:6px 0 10px;padding-inline-start:22px;line-height:1.7">
+      <li>שמרו באנשי הקשר בטלפון שלכם את המספר <b dir="ltr">+34 644 97 54 14</b> (בשם CallMeBot).</li>
+      <li>שלחו אליו בוואטסאפ את ההודעה המדויקת: <b dir="ltr">I allow callmebot to send me messages</b></li>
+      <li>תוך כמה דקות תקבלו בחזרה הודעה עם <b>APIKEY</b> (מספר). העתיקו אותו לשדה כאן למטה ולחצו "שמירה".</li></ol></details>
+    <form id="shW" class="bar" novalidate><label>הוואטסאפ שלך<input id="shWp" type="tel" dir="ltr" maxlength="12" placeholder="05X-XXXXXXX" value="${esc(SHC.notifyPhone||'')}"></label><label>APIKEY<input id="shWk" dir="ltr" maxlength="40" autocomplete="off" placeholder="${SHC.hasKey?'•••••• (שמור)':'למשל 1234567'}"></label><button class="pri">שמירה</button><button type="button" id="shWt"${SHC.hasKey&&SHC.notifyPhone?'':' disabled'}>שליחת הודעת בדיקה</button></form></div>`;
+  const set=async(o,msg)=>{try{const r=await call('apiShiftSet',o);if(r&&r.auth===false)return login();SHC=r;toast(msg);shiftAdmin()}catch(e){toast(String(e.message||'השמירה נכשלה'))}};
+  $('shCode').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,4));
+  $('shC').onsubmit=e=>{e.preventDefault();const v=$('shCode').value;if(!/^\d{4}$/.test(v))return toast('הקוד צריך להיות 4 ספרות');set({code:v},'הקוד נשמר. מסרו אותו לנציגות')};
+  if($('shOff'))$('shOff').onclick=e=>{if(e.target.dataset.sure)set({off:1},'כניסת חמ"ל בוטלה');else{e.target.dataset.sure=1;e.target.textContent='לחצו שוב לאישור'}};
+  $('shN').onsubmit=e=>{e.preventDefault();const v=$('shName').value.trim();if(!v)return;if(N.includes(v))return toast('השם כבר ברשימה');set({names:[...N,v]},v+' נוספה')};
+  const fmtIn=e=>{const el=e.target,dg=el.value.replace(/\D/g,'').slice(0,10);el.value=dg.length>3?dg.slice(0,3)+'-'+dg.slice(3):dg};
+  $('shPh').addEventListener('input',fmtIn);$('shWp').addEventListener('input',fmtIn);
+  $('shP').onsubmit=e=>{e.preventDefault();set({phone:$('shPh').value.trim()},'הטלפון של החמ"ל נשמר')};
+  $('shW').onsubmit=e=>{e.preventDefault();const o={notifyPhone:$('shWp').value.trim()},k=$('shWk').value.trim();if(k)o.notifyKey=k;set(o,'הגדרות ההתראה נשמרו')};
+  $('shWt').onclick=async()=>{try{const r=await call('apiNotifyTest');toast(r&&r.ok?'נשלחה הודעת בדיקה לוואטסאפ שלך':'השליחה לא הצליחה: '+(r&&r.reason||'בדקו את המספר והמפתח, או הריצו את testNotify בעורך'))}catch(e){toast(/unknown function/i.test(String(e.message))?'השרת עוד לא עודכן':'השליחה נכשלה')}};
+  box.querySelectorAll('[data-shx]').forEach(b=>b.onclick=()=>{const n=N[+b.dataset.shx];set({names:N.filter(x=>x!==n)},n+' הוסרה')});
+}
 const fillSub=()=>{const k=$('tTp').value;$('tSb').innerHTML='<option value="">כל תתי־הנושא</option>'+(TK[k]?.s||[]).map(s=>`<option>${esc(s)}</option>`).join('');$('tSb').disabled=!k};
 $('tTp').addEventListener('change',fillSub);fillSub();
 $('tSite').innerHTML+=Object.keys(SITES).map(x=>`<option value="${esc(x)}">${x==='108'?'מתחם 108':esc(x)}</option>`).join('');
@@ -1068,8 +1155,9 @@ setTimeout(()=>window.k4uReady&&window.k4uReady(),50);
 $('expBtn').onclick=exportCSV;
 if(window.API_URL){$('shareBtn').hidden=false;$('shareLbl').textContent=PUB?'שתף קישור':'שתף קישור לדיווח';$('shareBtn').onclick=shareLink}
 if(PUB){document.documentElement.classList.add('pub');first=false;$('status').textContent='';
-  $('logoutBtn').onclick=()=>{ls('k4u_mt','');ls('k4u_mem','');MEM=null;showWho();toast('יצאת מהמערכת');memberLogin()};
-  if(mtok()){showWho();call('apiMe').then(r=>{if(r&&r.ok){MEM=r.member;ls('k4u_mem',JSON.stringify(MEM));showWho()}else{ls('k4u_mt','');ls('k4u_mem','');MEM=null;showWho();memberLogin('expired')}}).catch(()=>{})}
+  $('logoutBtn').onclick=()=>{const sh=SHIFT();ls('k4u_mt','');ls('k4u_mem','');MEM=null;showWho();if(sh)return shiftLogin();toast('יצאת מהמערכת');memberLogin()};
+  if(MEM&&MEM.shift){if(shiftAlive())showWho();else{ls('k4u_mt','');ls('k4u_mem','');MEM=null;setTimeout(()=>shiftLogin('expired'),200)}}
+  else if(mtok()){showWho();call('apiMe').then(r=>{if(r&&r.ok){MEM=r.member;ls('k4u_mem',JSON.stringify(MEM));showWho()}else{ls('k4u_mt','');ls('k4u_mem','');MEM=null;showWho();memberLogin('expired')}}).catch(()=>{})}
   else setTimeout(()=>memberLogin(),document.documentElement.classList.contains('splash')?2600:200);
   $('rh').textContent='על מה תרצו לדווח?';$('foot').innerHTML='<span>Kesher-4U · מוקד שירות ודיווח תקלות קשר</span><span style="display:flex;gap:18px">'+(isMobile&&!standalone()?'<a href="#" id="a2hsLink">הוספה למסך הבית</a>':'')+'<a href="tech/">כניסת צוות</a></span>';render()}
 else{$('foot').innerHTML='<span>Kesher-4U · ממשק צוות</span>'+(window.API_URL?'<a href="../" target="_blank" rel="noopener">דף הדיווח לציבור ↗</a>':'');pull()}

@@ -26,11 +26,12 @@ function makeContext() {
   const ctx = {
     console, JSON, Date, Math, Number, String, Array, Object, Error,
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ss, flush() {} },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = String(v); } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
     ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased() { return this; }, everyDays() { return this; }, atHour() { return this; }, inTimezone() { return this; }, create() {} }) },
     Logger: { log: m => console.log('[Logger]', m) },
+    UrlFetchApp: { fetch: (u) => { (global.__fetched ||= []).push(u); try { require('fs').appendFileSync('/tmp/e2e/fetched.log', decodeURIComponent(u) + '\n'); } catch (e) {} return { getResponseCode: () => 200 }; } },
     Utilities: { getUuid: () => require('crypto').randomUUID(), computeHmacSha256Signature: (t, k) => [...require('crypto').createHmac('sha256', k).update(t).digest()], base64EncodeWebSafe: (b) => Buffer.from(b).toString('base64url') + '=', formatDate: (d) => d.toISOString().slice(0, 16).replace('T', ' '), parseDate: (s) => new Date(s.replace(' ', 'T') + ':00+02:00') },
     Session: { getActiveUser: () => ({ getEmail: () => '' }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ body: s, setMimeType() { return this; } }) },

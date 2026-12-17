@@ -25,7 +25,7 @@ var AUDIT_COLS = ['מועד', 'פעולה', 'סוג', 'מס׳ קריאה', 'מז
 var TECH = ['id', 'updated', 'deleted', 'json'];          // עמודות טכניות — מוסתרות, לא לערוך ידנית
 var ST = ['חדשה', 'בטיפול', 'ממתינה למדווח', 'סגורה'];
 var PR = ['נמוכה', 'רגילה', 'גבוהה', 'דחופה'];
-var CH = ['טלפון', 'מכשיר קשר', 'מייל', 'וואטסאפ', 'פנייה אישית', 'דיווח עצמי באתר', 'תיעוד מנהל'];
+var CH = ['טלפון', 'מכשיר קשר', 'מייל', 'וואטסאפ', 'פנייה אישית', 'דיווח עצמי באתר', 'תיעוד מנהל', 'חמ"ל'];
 var REPORT_LIMIT = 40;            // מקסימום דיווחים מהדף הציבורי ב־10 דקות (הגנה מהצפה)
 var TZ = 'Asia/Jerusalem';
 var BACKUP_FOLDER = 'Kesher-4U גיבויים';
@@ -51,7 +51,7 @@ function doPost(e) {
   var out;
   try {
     var req = JSON.parse(e.postData.contents);
-    var fns = { apiConfig: apiConfig, apiSync: apiSync, apiPut: apiPut, apiDel: apiDel, apiReport: apiReport, apiLogin: apiLogin, apiMe: apiMe, apiMemberPut: apiMemberPut, apiMemberImport: apiMemberImport };
+    var fns = { apiConfig: apiConfig, apiSync: apiSync, apiPut: apiPut, apiDel: apiDel, apiReport: apiReport, apiLogin: apiLogin, apiMe: apiMe, apiMemberPut: apiMemberPut, apiMemberImport: apiMemberImport, apiShiftLogin: apiShiftLogin, apiShiftGet: apiShiftGet, apiShiftSet: apiShiftSet, apiNotifyTest: apiNotifyTest };
     if (!fns.hasOwnProperty(req.fn)) throw new Error('unknown function');
     out = { ok: true, result: fns[req.fn].apply(null, Array.isArray(req.args) ? req.args : []) };
   } catch (err) {
@@ -133,10 +133,12 @@ function sheet_(col) {
   var ss = ss_(), sh = ss.getSheetByName(SHEETS[col]);
   return sh || ensureSheet_(ss, col);
 }
-function authOk_(token) {           // בלי סיסמה מוגדרת — אין גישה לנתונים בכלל
+function adminOk_(token) {          // סיסמת הצוות המלאה (מנהל). בלי סיסמה מוגדרת — אין גישה בכלל
   var p = PropertiesService.getScriptProperties().getProperty('APP_PASSWORD');
   return !!p && typeof token === 'string' && token === p;
 }
+function authOk_(token) { return adminOk_(token); }
+
 function denied_() {
   return { auth: false, setup: !PropertiesService.getScriptProperties().getProperty('APP_PASSWORD') };
 }
@@ -263,8 +265,8 @@ function put_(col, id, data, actor) {
 /* ------------------------------------------------------------------ */
 function apiReport(token, r) {
   if (!PropertiesService.getScriptProperties().getProperty('APP_PASSWORD')) throw new Error('המערכת עוד לא הוגדרה');
-  var M = memberFromToken_(token);
-  if (!M) return { auth: false, member: true };
+  var M = memberFromToken_(token), S = !M && shiftOk_(token);
+  if (!M && !S) return { auth: false, member: true };
   if (!r || typeof r !== 'object') throw new Error('נתונים לא תקינים');
   var str = function (v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max); };
   var T = null;
@@ -286,11 +288,23 @@ function apiReport(token, r) {
     eventAt = Utilities.parseDate(p[0] + '-' + p[1] + '-' + p[2] + ' ' + ('0' + SLOT[slot]).slice(-2) + ':00', TZ, 'yyyy-MM-dd HH:mm').getTime();
     if (eventAt < Date.now() - 864e5) throw new Error('תאריך האירוע עבר');
   }
-  var name = (M.data.first + ' ' + M.data.last).trim(), phone = str(r.rPhone, 30), unit = str(r.rUnit, 80) || M.data.unit || '';
-  // טלפון לחזרה הוא חובה בכל דיווח — לתיאום הגעה. לא נלקח אוטומטית מהרשימה.
-  if (!validPhone_(phone)) throw new Error('יש להזין טלפון תקין לחזרה (לתיאום הגעה)');
-  phone = fmtPhone_(phone);
+  var agent = '', name, phone = str(r.rPhone, 30), unit = str(r.rUnit, 80);
+  if (S) {
+    // נציגת חמ"ל: שם הנציגה מתוך הרשימה; פרטי הפונה לא חובה
+    agent = str(r.agent, 40);
+    var nm = shiftCfg_().names;
+    if (!agent || (nm.length && nm.indexOf(agent) < 0)) throw new Error('יש לבחור נציגה מהרשימה');
+    name = str(r.rName, 80) || 'חמ"ל';
+    if (phone && !validPhone_(phone)) throw new Error('מספר הטלפון של הפונה לא תקין');
+    if (phone) phone = fmtPhone_(phone);
+  } else {
+    name = (M.data.first + ' ' + M.data.last).trim(); unit = unit || M.data.unit || '';
+    // טלפון לחזרה הוא חובה בכל דיווח — לתיאום הגעה. לא נלקח אוטומטית מהרשימה.
+    if (!validPhone_(phone)) throw new Error('יש להזין טלפון תקין לחזרה (לתיאום הגעה)');
+    phone = fmtPhone_(phone);
+  }
   var pri = Number(r.priority); if (!(pri >= 0 && pri <= 3)) pri = 1; pri = Math.floor(pri);
+  var closeNow = false;   // סגירה מיידית — רק למנהל בדף הצוות
 
   // הגנה מהצפה: מונה גלובלי לחלון של 10 דקות
   var cache = CacheService.getScriptCache(), win = 'rl' + Math.floor(Date.now() / 6e5);
@@ -304,7 +318,7 @@ function apiReport(token, r) {
     // מדווח: לפי טלפון, אחרת חדש
     var csh = sheet_('customers'), cid = '', dig = phoneDigits_(phone);
     var last = csh.getLastRow();
-    if (last >= 2) {
+    if (phone && last >= 2) {
       var rows = csh.getRange(2, COLS.customers.length + 1, last - 1, TECH.length).getValues();
       for (var j = 0; j < rows.length && !cid; j++) {
         if (rows[j][2] === true) continue;
@@ -312,7 +326,7 @@ function apiReport(token, r) {
       }
     }
     var now = Date.now();
-    if (!cid) { cid = 'c' + now.toString(36) + Math.random().toString(36).slice(2, 6); put_('customers', cid, { name: name, phone: phone, company: unit, email: '', notes: '', created: now }, name); }
+    if (!cid && phone) { cid = 'c' + now.toString(36) + Math.random().toString(36).slice(2, 6); put_('customers', cid, { name: name, phone: phone, company: unit, email: '', notes: '', created: now }, name); }
 
     // מספר קריאה רץ
     var tsh = sheet_('tickets'), tl = tsh.getLastRow(), num = 1000;
@@ -322,18 +336,24 @@ function apiReport(token, r) {
     put_('tickets', id, {
       num: num, topic: T.k, sub: sub, title: str(r.title, 120) || (ev ? T.n + ' · ' + sub : sub),
       site: site, bldg: ev && !out ? '' : bldg, location: str(r.location, 200), eventAt: eventAt, slot: slot,
-      custId: cid, custName: name, memberId: M.id, channel: 5, priority: pri, status: 0, assignee: '', desc: str(r.desc, 3000),
-      created: now, updated: now, due: ev ? eventAt : now + [168, 72, 24, 4][pri] * 36e5, closed: 0,
-      log: [{ at: now, by: name, sys: 1, text: 'הקריאה נפתחה בדף הדיווח' }],
-    }, name + ' (דף הדיווח)');
+      custId: cid, custName: name, memberId: M ? M.id : '', openedBy: agent, channel: S ? 7 : 5, priority: pri, status: closeNow ? 3 : 0, assignee: closeNow ? agent : '', desc: str(r.desc, 3000),
+      created: now, updated: now, due: ev ? eventAt : now + [168, 72, 24, 4][pri] * 36e5, closed: closeNow ? now : 0,
+      log: [{ at: now, by: S ? agent : name, sys: 1, text: S ? 'הקריאה נפתחה בחמ"ל' : 'הקריאה נפתחה בדף הדיווח' }]
+        .concat(closeNow ? [{ at: now, by: agent, sys: 1, text: 'נסגרה מיד עם הפתיחה (טופל במקום)' }] : []),
+    }, S ? agent + ' (חמ"ל)' : name + ' (דף הדיווח)');
     SpreadsheetApp.flush();
     bump_();
   } finally { lock.releaseLock(); }
-  return { ok: true, num: num };
+  if (S) notify_('📞 *קריאה חדשה מהחמ"ל #' + num + '*\n' + T.n + ' · ' + sub +
+    (site ? '\n📍 ' + (site === '108' ? 'מתחם 108' : 'מתחם ' + site) + (bldg ? ' · ' + bldg : '') : '') +
+    (eventAt ? '\n🗓 ' + Utilities.formatDate(new Date(eventAt), TZ, 'dd.MM.yyyy') + ' · ' + slot : '') +
+    (str(r.desc, 300) ? '\n📝 ' + str(r.desc, 300) : '') +
+    '\n👤 ' + name + (phone ? ' · ' + phone : '') + '\nנפתחה ע״י: ' + agent);
+  return { ok: true, num: num, closed: closeNow };
 }
 
 function apiDel(token, col, id, actor) {
-  if (!authOk_(token)) return denied_();
+  if (!adminOk_(token)) return denied_();
   check_(col, id);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -454,7 +474,7 @@ function apiMe(token) {
 
 // Staff only (site password): add or edit an authorised reporter
 function apiMemberPut(token, id, d, actor) {
-  if (!authOk_(token)) return denied_();
+  if (!adminOk_(token)) return denied_();
   check_('members', id);
   if (!d || typeof d !== 'object') throw new Error('נתונים לא תקינים');
   var str = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
@@ -505,7 +525,7 @@ function fmtPhone_(p) {
 // Same name + same 4 digits = the same person → skipped, or (update=true) gets the file's affiliation/phone and is re-activated.
 // Same name + different digits = a different person with the same name → added.
 function apiMemberImport(token, rows, update, actor) {
-  if (!authOk_(token)) return denied_();
+  if (!adminOk_(token)) return denied_();
   if (!Array.isArray(rows) || rows.length > 2000) throw new Error('עד 2000 שורות בכל ייבוא');
   var who = actor_(actor), res = { added: 0, updated: 0, skipped: 0, errors: [] };
   var str = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
@@ -543,3 +563,90 @@ function apiMemberImport(token, rows, update, actor) {
   } finally { lock.releaseLock(); }
   return res;
 }
+
+
+/* ------------------------------------------------------------------ */
+/* Ops-room (חמ"ל) shift login: one shared 4-digit code + name tiles.  */
+/* The manager sets the code and the names; the code is kept hashed.   */
+/* A shift token lasts SHIFT_HOURS and dies when the code is changed.  */
+/* ------------------------------------------------------------------ */
+var SHIFT_HOURS = 14;
+function shiftCfg_() {
+  var p = PropertiesService.getScriptProperties(), names = [];
+  try { names = JSON.parse(p.getProperty('SHIFT_NAMES') || '[]'); } catch (e) {}
+  return { hash: p.getProperty('SHIFT_HASH') || '', names: names, phone: p.getProperty('SHIFT_PHONE') || '',
+    notifyPhone: p.getProperty('NOTIFY_PHONE') || '', notifyKey: p.getProperty('NOTIFY_KEY') || '' };
+}
+function shiftOk_(token) {
+  var t = String(token || '').split('.');
+  if (t.length !== 3 || t[0] !== 'S' || !(Number(t[1]) > Date.now())) return false;
+  var h = shiftCfg_().hash;
+  return !!h && hmac_('shift|' + t[1] + '|' + h) === t[2];
+}
+function apiShiftLogin(_, code) {
+  var c = shiftCfg_();
+  if (!c.hash) return { ok: false, reason: 'off' };
+  code = String(code || '');
+  if (!/^\d{4}$/.test(code)) return { ok: false, reason: 'fields' };
+  var cache = CacheService.getScriptCache(), key = 'sf' + Math.floor(Date.now() / 9e5), fails = Number(cache.get(key) || 0);
+  if (fails >= 15) return { ok: false, reason: 'locked' };
+  if (hmac_('shiftcode|' + code) !== c.hash) { cache.put(key, String(fails + 1), 900); return { ok: false, reason: 'wrong' }; }
+  var exp = Date.now() + SHIFT_HOURS * 36e5;
+  return { ok: true, token: 'S.' + exp + '.' + hmac_('shift|' + exp + '|' + c.hash), names: c.names, phone: c.phone };
+}
+function apiShiftGet(token) {
+  if (!adminOk_(token)) return denied_();
+  var c = shiftCfg_();
+  return { hasCode: !!c.hash, names: c.names, phone: c.phone, notifyPhone: c.notifyPhone, hasKey: !!c.notifyKey };
+}
+function apiShiftSet(token, r) {
+  if (!adminOk_(token)) return denied_();
+  if (!r || typeof r !== 'object') throw new Error('נתונים לא תקינים');
+  var p = PropertiesService.getScriptProperties();
+  if (r.code !== undefined && r.code !== '') {
+    if (!/^\d{4}$/.test(String(r.code))) throw new Error('הקוד צריך להיות 4 ספרות');
+    p.setProperty('SHIFT_HASH', hmac_('shiftcode|' + r.code));
+  }
+  if (r.off) p.deleteProperty('SHIFT_HASH');
+  if (r.phone !== undefined) {
+    if (r.phone && !validPhone_(r.phone)) throw new Error('הטלפון של החמ"ל לא תקין');
+    r.phone ? p.setProperty('SHIFT_PHONE', fmtPhone_(r.phone)) : p.deleteProperty('SHIFT_PHONE');
+  }
+  if (r.notifyPhone !== undefined) {
+    if (r.notifyPhone && !validPhone_(r.notifyPhone)) throw new Error('מספר הוואטסאפ להתראות לא תקין');
+    r.notifyPhone ? p.setProperty('NOTIFY_PHONE', fmtPhone_(r.notifyPhone)) : p.deleteProperty('NOTIFY_PHONE');
+  }
+  if (r.notifyKey !== undefined && r.notifyKey !== '') {
+    if (!/^[A-Za-z0-9]{3,40}$/.test(String(r.notifyKey))) throw new Error('מפתח CallMeBot לא תקין');
+    p.setProperty('NOTIFY_KEY', String(r.notifyKey));
+  }
+  if (r.notifyOff) p.deleteProperty('NOTIFY_KEY');
+  if (Array.isArray(r.names)) {
+    var seen = {}, names = r.names.map(function (n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40); })
+      .filter(function (n) { if (!n || seen[n]) return false; seen[n] = 1; return true; }).slice(0, 60);
+    p.setProperty('SHIFT_NAMES', JSON.stringify(names));
+  }
+  return apiShiftGet(token);
+}
+
+/* WhatsApp notification to the manager through CallMeBot (free, personal use).
+   The manager activates it once from his own WhatsApp and pastes the key in the staff page.
+   A failure here never blocks the call itself. */
+function notify_(text) {
+  var c = shiftCfg_();
+  if (!c.notifyPhone || !c.notifyKey) return false;
+  try {
+    var ph = '+972' + phoneDigits_(c.notifyPhone).replace(/^0/, '');
+    var res = UrlFetchApp.fetch('https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(ph) +
+      '&text=' + encodeURIComponent(text) + '&apikey=' + encodeURIComponent(c.notifyKey), { muteHttpExceptions: true });
+    return res.getResponseCode() < 300;
+  } catch (e) { return false; }
+}
+function apiNotifyTest(token) {
+  if (!adminOk_(token)) return denied_();
+  var c = shiftCfg_();
+  if (!c.notifyPhone || !c.notifyKey) return { ok: false, reason: 'חסר מספר וואטסאפ או מפתח' };
+  return { ok: notify_('✅ Kesher-4U: הודעת בדיקה. התראות על קריאות מהחמ"ל יגיעו לכאן.') };
+}
+/* להרצה פעם אחת מהעורך (בחירת testNotify ← הפעלה): מאשרת גישה לשליחת הודעות ושולחת הודעת בדיקה */
+function testNotify() { Logger.log(notify_('✅ Kesher-4U: הודעת בדיקה מהעורך') ? 'נשלח' : 'לא נשלח — בדקו מספר ומפתח בדף הצוות'); }
