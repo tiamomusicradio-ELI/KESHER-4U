@@ -1059,12 +1059,15 @@ async function shiftAdmin(force){
     <div class="dsum">${N.map((n,i)=>`<span>${esc(n)} <button type="button" data-shx="${i}" aria-label="הסרת ${esc(n)}" style="min-height:28px;padding:0 8px;margin-inline-start:4px;border-width:1px;box-shadow:none">✕</button></span>`).join('')||'<span class="note" style="background:none;border:0">עדיין אין שמות</span>'}</div>
     <form id="shN" class="bar" novalidate><label class="q">הוספת נציגה<input id="shName" maxlength="40" placeholder="שם פרטי, או שם ושם משפחה"></label><button>+ הוספה</button></form>
     <form id="shP" class="bar" novalidate style="margin-top:14px"><label>טלפון קבוע של החמ"ל <span class="hint">ימולא אוטומטית בכל קריאה</span><input id="shPh" type="tel" dir="ltr" maxlength="12" placeholder="05X-XXXXXXX" value="${esc(SHC.phone||'')}"></label><button>שמירה</button></form>
-    <h3 style="margin:18px 0 6px">התראת וואטסאפ אליך על כל קריאה מהחמ"ל ${SHC.hasKey&&SHC.notifyPhone?'<span class="pill">פעילה</span>':'<span class="pill no">כבויה</span>'}</h3>
+    <h3 style="margin:18px 0 6px">התראה אליך על כל קריאה מהחמ"ל</h3>
+    <form id="shE" class="bar" novalidate><label>📧 מייל להתראות ${SHC.notifyEmail?'<span class="pill">פעיל</span>':'<span class="pill no">כבוי</span>'}<input id="shEm" type="email" dir="ltr" maxlength="80" placeholder="name@gmail.com" value="${esc(SHC.notifyEmail||'')}"></label><button class="pri">שמירה</button></form>
+    <p style="margin:14px 0 4px;font-weight:700">💬 וואטסאפ דרך CallMeBot ${SHC.hasKey&&SHC.notifyPhone?'<span class="pill">פעיל</span>':'<span class="pill no">כבוי</span>'}</p>
     <details${SHC.hasKey?'':' open'}><summary style="cursor:pointer;font-weight:700">איך מפעילים (פעם אחת, חינם)</summary><ol style="margin:6px 0 10px;padding-inline-start:22px;line-height:1.7">
       <li>שמרו באנשי הקשר בטלפון שלכם את המספר <b dir="ltr">+34 644 97 54 14</b> (בשם CallMeBot).</li>
       <li>שלחו אליו בוואטסאפ את ההודעה המדויקת: <b dir="ltr">I allow callmebot to send me messages</b></li>
       <li>תוך כמה דקות תקבלו בחזרה הודעה עם <b>APIKEY</b> (מספר). העתיקו אותו לשדה כאן למטה ולחצו "שמירה".</li></ol></details>
-    <form id="shW" class="bar" novalidate><label>הוואטסאפ שלך<input id="shWp" type="tel" dir="ltr" maxlength="12" placeholder="05X-XXXXXXX" value="${esc(SHC.notifyPhone||'')}"></label><label>APIKEY<input id="shWk" dir="ltr" maxlength="40" autocomplete="off" placeholder="${SHC.hasKey?'•••••• (שמור)':'למשל 1234567'}"></label><button class="pri">שמירה</button><button type="button" id="shWt"${SHC.hasKey&&SHC.notifyPhone?'':' disabled'}>שליחת הודעת בדיקה</button></form></div>`;
+    <form id="shW" class="bar" novalidate><label>הוואטסאפ שלך<input id="shWp" type="tel" dir="ltr" maxlength="12" placeholder="05X-XXXXXXX" value="${esc(SHC.notifyPhone||'')}"></label><label>APIKEY<input id="shWk" dir="ltr" maxlength="40" autocomplete="off" placeholder="${SHC.hasKey?'•••••• (שמור)':'למשל 1234567'}"></label><button class="pri">שמירה</button></form>
+    <button type="button" id="shWt" style="margin-top:12px"${(SHC.hasKey&&SHC.notifyPhone)||SHC.notifyEmail?'':' disabled'}>שליחת הודעת בדיקה</button></div>`;
   const set=async(o,msg)=>{try{const r=await call('apiShiftSet',o);if(r&&r.auth===false)return login();SHC=r;toast(msg);shiftAdmin()}catch(e){toast(String(e.message||'השמירה נכשלה'))}};
   $('shCode').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,4));
   $('shC').onsubmit=e=>{e.preventDefault();const v=$('shCode').value;if(!/^\d{4}$/.test(v))return toast('הקוד צריך להיות 4 ספרות');set({code:v},'הקוד נשמר. מסרו אותו לנציגות')};
@@ -1074,7 +1077,10 @@ async function shiftAdmin(force){
   $('shPh').addEventListener('input',fmtIn);$('shWp').addEventListener('input',fmtIn);
   $('shP').onsubmit=e=>{e.preventDefault();set({phone:$('shPh').value.trim()},'הטלפון של החמ"ל נשמר')};
   $('shW').onsubmit=e=>{e.preventDefault();const o={notifyPhone:$('shWp').value.trim()},k=$('shWk').value.trim();if(k)o.notifyKey=k;set(o,'הגדרות ההתראה נשמרו')};
-  $('shWt').onclick=async()=>{try{const r=await call('apiNotifyTest');toast(r&&r.ok?'נשלחה הודעת בדיקה לוואטסאפ שלך':'השליחה לא הצליחה: '+(r&&r.reason||'בדקו את המספר והמפתח, או הריצו את testNotify בעורך'))}catch(e){toast(/unknown function/i.test(String(e.message))?'השרת עוד לא עודכן':'השליחה נכשלה')}};
+  $('shE').onsubmit=e=>{e.preventDefault();set({notifyEmail:$('shEm').value.trim()},'כתובת המייל נשמרה')};
+  $('shWt').onclick=async()=>{try{const r=await call('apiNotifyTest');if(r&&r.reason)return toast(r.reason);
+    const p=[r.mail===true&&'למייל',r.wa===true&&'לוואטסאפ'].filter(Boolean),f=[r.mail===false&&'מייל',r.wa===false&&'וואטסאפ'].filter(Boolean);
+    toast((p.length?'נשלחה הודעת בדיקה '+p.join(' ו'):'')+(f.length?(p.length?'. ':'')+'לא נשלח: '+f.join(', ')+' (הריצו את testNotify בעורך ואשרו הרשאה)':''))}catch(e){toast(/unknown function/i.test(String(e.message))?'השרת עוד לא עודכן':'השליחה נכשלה')}};
   box.querySelectorAll('[data-shx]').forEach(b=>b.onclick=()=>{const n=N[+b.dataset.shx];set({names:N.filter(x=>x!==n)},n+' הוסרה')});
 }
 const fillSub=()=>{const k=$('tTp').value;$('tSb').innerHTML='<option value="">כל תתי־הנושא</option>'+(TK[k]?.s||[]).map(s=>`<option>${esc(s)}</option>`).join('');$('tSb').disabled=!k};

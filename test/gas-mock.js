@@ -31,6 +31,7 @@ function makeContext() {
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
     ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased() { return this; }, everyDays() { return this; }, atHour() { return this; }, inTimezone() { return this; }, create() {} }) },
     Logger: { log: m => console.log('[Logger]', m) },
+    MailApp: { sendEmail: (o) => { try { require('fs').appendFileSync('/tmp/e2e/fetched.log', 'MAIL ' + o.to + ' | ' + o.subject + ' | ' + o.body + '\n'); } catch (e) {} } },
     UrlFetchApp: { fetch: (u) => { (global.__fetched ||= []).push(u); try { require('fs').appendFileSync('/tmp/e2e/fetched.log', decodeURIComponent(u) + '\n'); } catch (e) {} return { getResponseCode: () => 200 }; } },
     Utilities: { getUuid: () => require('crypto').randomUUID(), computeHmacSha256Signature: (t, k) => [...require('crypto').createHmac('sha256', k).update(t).digest()], base64EncodeWebSafe: (b) => Buffer.from(b).toString('base64url') + '=', formatDate: (d) => d.toISOString().slice(0, 16).replace('T', ' '), parseDate: (s) => new Date(s.replace(' ', 'T') + ':00+02:00') },
     Session: { getActiveUser: () => ({ getEmail: () => '' }) },

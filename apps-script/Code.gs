@@ -344,7 +344,7 @@ function apiReport(token, r) {
     SpreadsheetApp.flush();
     bump_();
   } finally { lock.releaseLock(); }
-  if (S) notify_('📞 *קריאה חדשה מהחמ"ל #' + num + '*\n' + T.n + ' · ' + sub +
+  if (S) notify_('קריאה חדשה מהחמ"ל #' + num + ' · ' + T.n + ' · ' + sub, '📞 *קריאה חדשה מהחמ"ל #' + num + '*\n' + T.n + ' · ' + sub +
     (site ? '\n📍 ' + (site === '108' ? 'מתחם 108' : 'מתחם ' + site) + (bldg ? ' · ' + bldg : '') : '') +
     (eventAt ? '\n🗓 ' + Utilities.formatDate(new Date(eventAt), TZ, 'dd.MM.yyyy') + ' · ' + slot : '') +
     (str(r.desc, 300) ? '\n📝 ' + str(r.desc, 300) : '') +
@@ -575,7 +575,7 @@ function shiftCfg_() {
   var p = PropertiesService.getScriptProperties(), names = [];
   try { names = JSON.parse(p.getProperty('SHIFT_NAMES') || '[]'); } catch (e) {}
   return { hash: p.getProperty('SHIFT_HASH') || '', names: names, phone: p.getProperty('SHIFT_PHONE') || '',
-    notifyPhone: p.getProperty('NOTIFY_PHONE') || '', notifyKey: p.getProperty('NOTIFY_KEY') || '' };
+    notifyPhone: p.getProperty('NOTIFY_PHONE') || '', notifyKey: p.getProperty('NOTIFY_KEY') || '', notifyEmail: p.getProperty('NOTIFY_EMAIL') || '' };
 }
 function shiftOk_(token) {
   var t = String(token || '').split('.');
@@ -597,7 +597,7 @@ function apiShiftLogin(_, code) {
 function apiShiftGet(token) {
   if (!adminOk_(token)) return denied_();
   var c = shiftCfg_();
-  return { hasCode: !!c.hash, names: c.names, phone: c.phone, notifyPhone: c.notifyPhone, hasKey: !!c.notifyKey };
+  return { hasCode: !!c.hash, names: c.names, phone: c.phone, notifyPhone: c.notifyPhone, hasKey: !!c.notifyKey, notifyEmail: c.notifyEmail };
 }
 function apiShiftSet(token, r) {
   if (!adminOk_(token)) return denied_();
@@ -621,6 +621,11 @@ function apiShiftSet(token, r) {
     p.setProperty('NOTIFY_KEY', String(r.notifyKey));
   }
   if (r.notifyOff) p.deleteProperty('NOTIFY_KEY');
+  if (r.notifyEmail !== undefined) {
+    var em = String(r.notifyEmail || '').trim().toLowerCase();
+    if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw new Error('כתובת המייל לא תקינה');
+    em ? p.setProperty('NOTIFY_EMAIL', em) : p.deleteProperty('NOTIFY_EMAIL');
+  }
   if (Array.isArray(r.names)) {
     var seen = {}, names = r.names.map(function (n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40); })
       .filter(function (n) { if (!n || seen[n]) return false; seen[n] = 1; return true; }).slice(0, 60);
@@ -632,21 +637,32 @@ function apiShiftSet(token, r) {
 /* WhatsApp notification to the manager through CallMeBot (free, personal use).
    The manager activates it once from his own WhatsApp and pastes the key in the staff page.
    A failure here never blocks the call itself. */
-function notify_(text) {
-  var c = shiftCfg_();
-  if (!c.notifyPhone || !c.notifyKey) return false;
-  try {
-    var ph = '+972' + phoneDigits_(c.notifyPhone).replace(/^0/, '');
-    var res = UrlFetchApp.fetch('https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(ph) +
-      '&text=' + encodeURIComponent(text) + '&apikey=' + encodeURIComponent(c.notifyKey), { muteHttpExceptions: true });
-    return res.getResponseCode() < 300;
-  } catch (e) { return false; }
+function notify_(subject, text) {
+  var c = shiftCfg_(), res = { mail: null, wa: null };
+  if (c.notifyEmail) {
+    try {
+      var html = '<div dir="rtl" style="font:16px Arial,sans-serif;line-height:1.6">' +
+        String(text).replace(/[&<>]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x]; })
+          .replace(/\*([^*]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</div>';
+      MailApp.sendEmail({ to: c.notifyEmail, subject: subject, body: String(text).replace(/\*/g, ''), htmlBody: html, name: 'Kesher-4U' });
+      res.mail = true;
+    } catch (e) { res.mail = false; }
+  }
+  if (c.notifyPhone && c.notifyKey) {
+    try {
+      var ph = '+972' + phoneDigits_(c.notifyPhone).replace(/^0/, '');
+      var r = UrlFetchApp.fetch('https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(ph) +
+        '&text=' + encodeURIComponent(text) + '&apikey=' + encodeURIComponent(c.notifyKey), { muteHttpExceptions: true });
+      res.wa = r.getResponseCode() < 300;
+    } catch (e) { res.wa = false; }
+  }
+  return res;
 }
 function apiNotifyTest(token) {
   if (!adminOk_(token)) return denied_();
-  var c = shiftCfg_();
-  if (!c.notifyPhone || !c.notifyKey) return { ok: false, reason: 'חסר מספר וואטסאפ או מפתח' };
-  return { ok: notify_('✅ Kesher-4U: הודעת בדיקה. התראות על קריאות מהחמ"ל יגיעו לכאן.') };
+  var r = notify_('Kesher-4U · הודעת בדיקה', '✅ *Kesher-4U: הודעת בדיקה*\nהתראות על קריאות מהחמ"ל יגיעו לכאן.');
+  if (r.mail === null && r.wa === null) return { ok: false, reason: 'לא הוגדר מייל או וואטסאפ' };
+  return { ok: r.mail !== false && r.wa !== false, mail: r.mail, wa: r.wa };
 }
 /* להרצה פעם אחת מהעורך (בחירת testNotify ← הפעלה): מאשרת גישה לשליחת הודעות ושולחת הודעת בדיקה */
-function testNotify() { Logger.log(notify_('✅ Kesher-4U: הודעת בדיקה מהעורך') ? 'נשלח' : 'לא נשלח — בדקו מספר ומפתח בדף הצוות'); }
+function testNotify() { Logger.log(JSON.stringify(notify_('Kesher-4U · בדיקה מהעורך', '✅ *Kesher-4U: הודעת בדיקה מהעורך*'))); }
