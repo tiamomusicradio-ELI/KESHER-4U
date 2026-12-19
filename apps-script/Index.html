@@ -206,6 +206,17 @@ fieldset>legend{font-size:1.15rem;font-weight:800;margin-bottom:10px;padding:0}
 .rep tr.tot td{font-weight:800;border-top:3px solid var(--ink)}.rep tr.grp td{font-weight:800;background:var(--sea)}.rep tr.sub td:first-child{padding-inline-start:26px}
 .rep .rh{display:none}
 .pill.doc{background:#efe7fb;color:#5b2a9b}
+.mybar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:14px 0 0;padding:12px 16px;font-weight:700;text-align:start;background:var(--sea)}
+.mybar small{font-weight:500;color:var(--mut)}
+.my{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.my li{border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.my .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.my .hd b{font-size:1.05rem}.my .m{color:var(--mut);font-size:.92rem;margin-top:4px}
+.stp{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:800;font-size:.88rem;white-space:nowrap}
+.stp.s0{background:#e6f0fb;color:#1d5aa8}.stp.s1{background:#fff2d6;color:#8a5a00}.stp.s2{background:#fde6ef;color:#a3174f}.stp.s3{background:#e3f1e8;color:#1d7a46}
+.tl{list-style:none;margin:10px 0 0;padding:0 14px 0 0;border-inline-start:3px solid var(--line)}.tl li{border:0;padding:2px 0 6px;background:none;font-size:.92rem;position:relative}
+.tl li::before{content:'';position:absolute;inset-inline-start:-21px;top:8px;width:11px;height:11px;border-radius:50%;background:var(--ink)}
+.prog{display:flex;gap:4px;margin-top:10px}.prog i{flex:1;height:6px;border-radius:9px;background:#e2e8ec}.prog i.on{background:var(--ink)}
 @media(max-width:700px){.dform{padding:12px}.dform .opts.t{grid-template-columns:1fr 1fr}.dform .opts.t .opt{min-height:60px;font-size:.92rem;padding:8px}.dform .opts.t .opt .ic{width:34px;height:34px}.dform .opts.s,.dform .opts.b{grid-template-columns:1fr 1fr}.dform .opts.s .opt,.dform .opts.b .opt{min-height:52px;font-size:.92rem}}
 html.prep body>*:not(main),html.prep main>*:not(#v-doc),html.prep #v-doc>*:not(#docRep){display:none!important}
 html.prep .rep .rh{display:block}
@@ -308,6 +319,7 @@ sp.addEventListener('click',finish);setTimeout(function(){if(!shown)finish()},25
   <section id="v-report" aria-labelledby="rh">
     <h2 class="lead" id="rh">על מה תרצו לדווח?</h2>
     <p style="margin:0;color:var(--mut)">בחרו נושא, ואחר כך את סוג התקלה או הבקשה. הקריאה תגיע ישירות לצוות המטפל.</p>
+    <button type="button" id="myBar" class="mybar" hidden></button>
     <div class="tiles" id="tiles"></div>
   </section>
   <section id="v-board" hidden aria-labelledby="bh">
@@ -461,8 +473,31 @@ async function pull(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!first)pull()});
 let MEM=null;try{MEM=JSON.parse(ls('k4u_mem')||'null')}catch(e){}
-function showWho(){const w=$('who');if(!PUB||!MEM){w.hidden=true;return}$('whoName').textContent=MEM.shift?'במשמרת: '+MEM.first:'שלום, '+MEM.first;$('logoutBtn').textContent=MEM.shift?'החלפת משמרת':'יציאה';w.hidden=false}
+function showWho(){const w=$('who');if(!PUB||!MEM){w.hidden=true;MYT=null;myBar();return}setTimeout(loadMy,50);$('whoName').textContent=MEM.shift?'במשמרת: '+MEM.first:'שלום, '+MEM.first;$('logoutBtn').textContent=MEM.shift?'החלפת משמרת':'יציאה';w.hidden=false}
 const SHIFT=()=>PUB&&!!MEM&&!!MEM.shift;
+/* ---- reporter: "my calls" — current status and status history ---- */
+var MYT=null;
+async function loadMy(){if(!PUB||!MEM||!mtok())return null;
+  try{const r=await call('apiMyTickets');if(r&&r.auth===false)return null;MYT=r.tickets||[];myBar();return MYT}catch(e){return null}}
+function myBar(){const b=$('myBar');if(!b)return;if(!PUB||!MEM||!MYT){b.hidden=true;return}
+  const o=MYT.filter(t=>t.status!==3).length;
+  b.innerHTML=`<span>📋 ${SHIFT()?'הקריאות מהחמ"ל (3 ימים אחרונים)':'הקריאות שלי'}</span><small>${MYT.length?`${o} פתוחות · ${MYT.length} סה״כ`:'אין עדיין קריאות'} ←</small>`;b.hidden=false}
+async function myTickets(){
+  openD(`<div class="dh"><h2 id="dTitle" tabindex="-1">${SHIFT()?'הקריאות מהחמ"ל':'הקריאות שלי'}</h2><button data-x aria-label="סגירה">סגירה ✕</button></div><div id="myList"><p class="note">טוען…</p></div>`,1);
+  const T=await loadMy(),box=$('myList');if(!box)return;
+  if(T===null){box.innerHTML='<p class="late">לא ניתן לטעון כרגע. נסו שוב בעוד רגע.</p>';return}
+  if(!T.length){box.innerHTML='<div class="empty">עדיין אין קריאות. לחצו על נושא בדף הראשי כדי לדווח.</div>';return}
+  const df=new Intl.DateTimeFormat('he-IL',{day:'numeric',month:'numeric',year:'2-digit',hour:'2-digit',minute:'2-digit'}),dd=x=>df.format(x);
+  const at=t=>[t.site?(t.site==='108'?'מתחם 108':'מתחם '+t.site):'',t.bldg,t.location].filter(Boolean).join(' · ');
+  const row=(o,f)=>`<p class="note" style="margin:0 0 6px">${f}</p><ul class="my">${o.map(t=>`<li>
+    <div class="hd"><div><b>#${esc(t.num)} · ${esc(TK[t.topic]?.n||'')}</b><div>${esc(t.sub)}</div></div><span class="stp s${t.status}">${esc(ST[t.status]||'')}</span></div>
+    <div class="prog" aria-hidden="true">${[0,1,3].map(i=>`<i class="${t.status>=i&&!(i===3&&t.status!==3)?'on':''}"></i>`).join('')}</div>
+    <div class="m">${at(t)?'📍 '+esc(at(t))+'<br>':''}${t.eventAt?'🗓 '+new Intl.DateTimeFormat('he-IL',{weekday:'short',day:'numeric',month:'numeric'}).format(t.eventAt)+' · '+esc(t.slot)+'<br>':''}${t.by?'נפתחה ע״י '+esc(t.by)+'<br>':''}עדכון אחרון: ${dd(t.updated||t.created)}</div>
+    <details><summary style="cursor:pointer;margin-top:6px;font-weight:600">היסטוריית סטטוס</summary><ul class="tl">
+      <li>${dd(t.created)} · הקריאה התקבלה</li>${(t.steps||[]).map(x=>`<li>${dd(x.at)} · ${esc(x.text)}</li>`).join('')}</ul></details></li>`).join('')}</ul>`;
+  const open=T.filter(t=>t.status!==3),done=T.filter(t=>t.status===3);
+  box.innerHTML=(open.length?row(open,`פתוחות (${open.length})`):'<p class="note">אין קריאות פתוחות 👍</p>')+(done.length?'<div style="height:16px"></div>'+row(done,`נסגרו (${done.length})`):'')+'<p class="note" style="margin-top:14px">הסטטוס מתעדכן ע״י הצוות המטפל. לשאלות נוספות אפשר לפנות למוקד.</p>';
+}
 const shiftAlive=()=>{const t=mtok().split('.');return t[0]==='S'&&+t[1]>now()};
 /* ---- ops-room (חמ"ל) login: one shared 4-digit code, then tap your name ---- */
 function shiftLogin(why){
@@ -712,7 +747,8 @@ function done(num,T,sub,cl){
   openD(`<div class="dh"><h2 id="dTitle" tabindex="-1">${cl?'הקריאה נפתחה ונסגרה ✓':'הדיווח התקבל ✓'}</h2><button data-x>סגירה ✕</button></div>
   <div class="done" role="status"><p style="margin:0;font-size:1.1rem">מספר הקריאה שלך</p><div class="big-num num">#${esc(num)}</div>
   <p style="margin:0 0 6px"><b>${esc(T.n)}</b> · ${esc(sub)}</p><p class="note" style="margin:0">${cl?'הקריאה נרשמה כסגורה (טופלה במקום).':SHIFT()?'הקריאה הועברה לצוות המטפל.':'הצוות קיבל את הקריאה ויחזור אליך בטלפון שמסרת. כדאי לשמור את מספר הקריאה.'}</p></div>
-  <div class="row" style="justify-content:center"><button class="pri big" data-x>${SHIFT()?'לקריאה הבאה':'חזרה לדף הראשי'}</button></div>`,1);
+  <div class="row" style="justify-content:center"><button class="pri big" data-x>${SHIFT()?'לקריאה הבאה':'חזרה לדף הראשי'}</button><button class="big" id="dMy">📋 ${SHIFT()?'הקריאות מהחמ"ל':'הקריאות שלי'}</button></div>`,1);
+  $('dMy').onclick=myTickets;loadMy();
 }
 function newTicket(k){
   if(PUB&&!mtok())return memberLogin();
@@ -1161,6 +1197,7 @@ setTimeout(()=>window.k4uReady&&window.k4uReady(),50);
 $('expBtn').onclick=exportCSV;
 if(window.API_URL){$('shareBtn').hidden=false;$('shareLbl').textContent=PUB?'שתף קישור':'שתף קישור לדיווח';$('shareBtn').onclick=shareLink}
 if(PUB){document.documentElement.classList.add('pub');first=false;$('status').textContent='';
+  $('myBar').onclick=myTickets;
   $('logoutBtn').onclick=()=>{const sh=SHIFT();ls('k4u_mt','');ls('k4u_mem','');MEM=null;showWho();if(sh)return shiftLogin();toast('יצאת מהמערכת');memberLogin()};
   if(MEM&&MEM.shift){if(shiftAlive())showWho();else{ls('k4u_mt','');ls('k4u_mem','');MEM=null;setTimeout(()=>shiftLogin('expired'),200)}}
   else if(mtok()){showWho();call('apiMe').then(r=>{if(r&&r.ok){MEM=r.member;ls('k4u_mem',JSON.stringify(MEM));showWho()}else{ls('k4u_mt','');ls('k4u_mem','');MEM=null;showWho();memberLogin('expired')}}).catch(()=>{})}

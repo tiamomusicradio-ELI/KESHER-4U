@@ -51,7 +51,7 @@ function doPost(e) {
   var out;
   try {
     var req = JSON.parse(e.postData.contents);
-    var fns = { apiConfig: apiConfig, apiSync: apiSync, apiPut: apiPut, apiDel: apiDel, apiReport: apiReport, apiLogin: apiLogin, apiMe: apiMe, apiMemberPut: apiMemberPut, apiMemberImport: apiMemberImport, apiShiftLogin: apiShiftLogin, apiShiftGet: apiShiftGet, apiShiftSet: apiShiftSet, apiNotifyTest: apiNotifyTest };
+    var fns = { apiConfig: apiConfig, apiSync: apiSync, apiPut: apiPut, apiDel: apiDel, apiReport: apiReport, apiLogin: apiLogin, apiMe: apiMe, apiMemberPut: apiMemberPut, apiMemberImport: apiMemberImport, apiShiftLogin: apiShiftLogin, apiShiftGet: apiShiftGet, apiShiftSet: apiShiftSet, apiNotifyTest: apiNotifyTest, apiMyTickets: apiMyTickets };
     if (!fns.hasOwnProperty(req.fn)) throw new Error('unknown function');
     out = { ok: true, result: fns[req.fn].apply(null, Array.isArray(req.args) ? req.args : []) };
   } catch (err) {
@@ -666,3 +666,26 @@ function apiNotifyTest(token) {
 }
 /* להרצה פעם אחת מהעורך (בחירת testNotify ← הפעלה): מאשרת גישה לשליחת הודעות ושולחת הודעת בדיקה */
 function testNotify() { Logger.log(JSON.stringify(notify_('Kesher-4U · בדיקה מהעורך', '✅ *Kesher-4U: הודעת בדיקה מהעורך*'))); }
+
+/* "הקריאות שלי": a reporter sees only his own calls (by member id) — status and status history only,
+   without internal notes. An ops-room rep sees the calls opened in the ops room in the last 3 days. */
+function apiMyTickets(token) {
+  var M = memberFromToken_(token), S = !M && shiftOk_(token);
+  if (!M && !S) return { auth: false, member: true };
+  var sh = sheet_('tickets'), last = sh.getLastRow(), out = [], since = Date.now() - 3 * 864e5;
+  if (last >= 2) {
+    var rows = sh.getRange(2, COLS.tickets.length + 1, last - 1, TECH.length).getValues();
+    rows.forEach(function (r) {
+      if (!r[0] || r[2] === true || r[2] === 'TRUE') return;
+      var t; try { t = JSON.parse(r[3]); } catch (e) { return; }
+      if (M ? t.memberId !== M.id : !(Number(t.channel) === 7 && t.created > since)) return;
+      var steps = (t.log || []).filter(function (l) { return /^סטטוס שונה ל/.test(String(l.text || '')); })
+        .map(function (l) { return { at: l.at, text: String(l.text).replace(/^סטטוס שונה ל/, '').replace(/"/g, '') }; });
+      out.push({ num: t.num, topic: t.topic, sub: t.sub, site: t.site || '', bldg: t.bldg || '', location: t.location || '',
+        eventAt: t.eventAt || 0, slot: t.slot || '', status: t.status, created: t.created, updated: t.updated, closed: t.closed || 0,
+        steps: steps, by: S ? (t.openedBy || '') : '' });
+    });
+  }
+  out.sort(function (a, b) { return b.created - a.created; });
+  return { ok: true, tickets: out.slice(0, 60) };
+}
